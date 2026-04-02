@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>تدقيق الأداء | الخرائط التفاعلية</title>
+<meta name="description" content="قائمة تدقيق تفاعلية لأداء Laravel — احصل على درجة ونصائح عملية لمشروعك."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#06090f;--bg-s:#0c1220;--bg-card:#101b2e;--bg-raised:#162035;--bg-hover:#1c2a42;
+  --red:#ff2d20;--red-dim:rgba(255,45,32,0.15);--red-glow:rgba(255,45,32,0.25);
+  --blue:#38bdf8;--blue-dim:rgba(56,189,248,0.1);
+  --green:#22c55e;--green-dim:rgba(34,197,94,0.12);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.12);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.1);
+  --cyan:#06b6d4;--cyan-dim:rgba(6,182,212,0.1);
+  --danger:#ef4444;--danger-dim:rgba(239,68,68,0.12);
+  --text:#e2e8f0;--text-2:#94a3b8;--text-3:#4b6380;
+  --border:rgba(56,189,248,0.1);--border-h:rgba(56,189,248,0.28);
+  --radius:12px;--radius-sm:8px;
+  --mono:'IBM Plex Mono',monospace;--arabic:'Tajawal',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:16px;scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--arabic);line-height:1.7;overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:radial-gradient(rgba(34,197,94,0.04) 1px,transparent 1px);
+  background-size:28px 28px;pointer-events:none;z-index:0;}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(6,9,15,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{display:flex;align-items:center;gap:8px;text-decoration:none;}
+.nav-logo{width:28px;height:28px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;}
+.nav-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.2;}
+.nav-title span{display:block;font-size:10px;font-weight:400;color:var(--text-2);}
+.nav-menu-btn{background:none;border:none;cursor:pointer;color:var(--text-2);padding:6px;display:flex;flex-direction:column;gap:4px;}
+.nav-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;}
+.series-drawer{position:fixed;top:56px;left:0;right:0;background:var(--bg-s);border-bottom:1px solid var(--border);z-index:99;transform:translateY(-110%);transition:transform 0.3s ease;padding:16px;}
+.series-drawer.open{transform:translateY(0);}
+.series-label{font-size:10px;font-weight:600;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.series-links{display:flex;flex-direction:column;gap:6px;}
+.series-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:13px;transition:0.2s;border:1px solid transparent;}
+.series-link:hover{background:var(--bg-hover);color:var(--text);}
+.series-link.active{background:var(--red-dim);border-color:var(--red-glow);color:var(--red);}
+.series-link .part-num{font-family:var(--mono);font-size:10px;background:var(--bg-raised);padding:2px 6px;border-radius:4px;}
+
+/* ── HERO ── */
+.hero{position:relative;z-index:1;padding:36px 16px 20px;text-align:center;}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--green-dim);border:1px solid rgba(34,197,94,0.3);color:var(--green);font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:14px;font-family:var(--mono);}
+.hero h1{font-size:clamp(20px,6.5vw,34px);font-weight:800;line-height:1.3;margin-bottom:10px;}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero p{color:var(--text-2);font-size:14px;max-width:460px;margin:0 auto;}
+
+/* ── CONTAINER ── */
+.container{position:relative;z-index:1;padding:16px 14px 80px;max-width:700px;margin:0 auto;}
+
+/* ── PROJECT TYPE SELECTOR ── */
+.project-types{margin-bottom:20px;}
+.pt-label{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px;display:block;}
+.pt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+@media(max-width:380px){.pt-grid{grid-template-columns:1fr 1fr;}}
+.pt-btn{
+  padding:10px 8px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text-2);font-size:12px;font-weight:500;
+  cursor:pointer;font-family:var(--arabic);transition:0.2s;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  text-align:center;
+}
+.pt-btn:hover{border-color:var(--border-h);color:var(--text);}
+.pt-btn.active{background:var(--green-dim);border-color:rgba(34,197,94,0.4);color:var(--green);}
+.pt-btn .pt-icon{font-size:20px;}
+.pt-btn .pt-name{font-size:11px;}
+
+/* ── LIVE SCORE HEADER ── */
+.score-header{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:20px;
+  display:flex;align-items:center;gap:14px;
+}
+.score-circle{
+  width:64px;height:64px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--green) 0deg, var(--bg-raised) 0deg);
+  transition:background 0.5s;
+  position:relative;
+}
+.score-circle::before{
+  content:'';position:absolute;inset:8px;border-radius:50%;background:var(--bg-card);
+}
+.score-num{position:relative;z-index:1;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--text);}
+.score-info{flex:1;}
+.score-label{font-size:16px;font-weight:800;color:var(--text);margin-bottom:3px;}
+.score-sub{font-size:12px;color:var(--text-2);}
+.score-bar-wrap{height:5px;background:var(--bg-raised);border-radius:99px;overflow:hidden;margin-top:8px;}
+.score-bar{height:100%;border-radius:99px;transition:width 0.5s ease,background 0.5s;}
+
+/* ── CHECKLIST CATEGORIES ── */
+.cat-section{margin-bottom:20px;}
+.cat-title{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:11px 13px;cursor:pointer;
+  transition:border-color 0.2s;
+  user-select:none;
+}
+.cat-title:hover{border-color:var(--border-h);}
+.cat-title-left{display:flex;align-items:center;gap:8px;}
+.cat-icon{font-size:18px;}
+.cat-name{font-size:13px;font-weight:700;color:var(--text);}
+.cat-progress-badge{
+  font-family:var(--mono);font-size:11px;
+  background:var(--bg-raised);border-radius:99px;
+  padding:2px 9px;color:var(--text-2);
+  transition:0.3s;
+}
+.cat-progress-badge.done{background:var(--green-dim);color:var(--green);}
+.cat-chevron{font-size:12px;color:var(--text-3);transition:transform 0.25s;}
+.cat-section.open .cat-chevron{transform:rotate(180deg);}
+
+.cat-items{display:none;padding-top:8px;display:flex;flex-direction:column;gap:6px;}
+.cat-section:not(.open) .cat-items{display:none;}
+.cat-section.open .cat-items{display:flex;}
+
+/* ── CHECK ITEM ── */
+.check-item{
+  background:var(--bg-raised);border:1px solid transparent;border-radius:var(--radius-sm);
+  padding:11px 12px;display:flex;align-items:flex-start;gap:10px;
+  cursor:pointer;transition:border-color 0.2s,background 0.2s;
+}
+.check-item:hover{border-color:var(--border);background:var(--bg-hover);}
+.check-item.checked{background:rgba(34,197,94,0.06);border-color:rgba(34,197,94,0.2);}
+.check-item.na{background:rgba(56,189,248,0.04);border-color:rgba(56,189,248,0.12);}
+
+.check-box{
+  width:20px;height:20px;border-radius:5px;flex-shrink:0;margin-top:1px;
+  border:2px solid var(--border-h);
+  display:flex;align-items:center;justify-content:center;
+  transition:0.2s;background:var(--bg-card);
+}
+.check-item.checked .check-box{background:var(--green);border-color:var(--green);}
+.check-item.na .check-box{background:var(--blue-dim);border-color:var(--blue);}
+.check-tick{color:#fff;font-size:11px;opacity:0;transition:opacity 0.15s;}
+.check-item.checked .check-tick{opacity:1;}
+.check-na-mark{color:var(--blue);font-size:10px;font-weight:700;opacity:0;}
+.check-item.na .check-na-mark{opacity:1;}
+
+.check-body{flex:1;}
+.check-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.check-item.checked .check-title{color:var(--text-2);text-decoration:line-through;text-decoration-color:rgba(34,197,94,0.4);}
+.check-desc{font-size:11px;color:var(--text-3);line-height:1.5;}
+.check-weight{font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:99px;margin-top:4px;display:inline-block;}
+.w-high{background:var(--danger-dim);color:var(--danger);}
+.w-medium{background:var(--amber-dim);color:var(--amber);}
+.w-low{background:var(--blue-dim);color:var(--blue);}
+.check-na-btn{
+  font-size:9px;padding:2px 7px;border-radius:99px;
+  background:none;border:1px solid var(--border);
+  color:var(--text-3);cursor:pointer;font-family:var(--arabic);
+  margin-top:4px;display:inline-block;transition:0.2s;
+}
+.check-na-btn:hover{border-color:var(--blue);color:var(--blue);}
+.check-item.na .check-na-btn{background:var(--blue-dim);border-color:var(--blue);color:var(--blue);}
+
+/* ── RESULT PANEL ── */
+.result-panel{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;margin-bottom:20px;
+  display:none;
+  animation:fadeUp 0.4s ease;
+}
+.result-panel.show{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+.result-top{padding:20px 16px;text-align:center;border-bottom:1px solid var(--border);}
+.result-score-big{font-family:var(--mono);font-size:48px;font-weight:700;line-height:1;}
+.result-maturity{font-size:18px;font-weight:800;margin:6px 0 4px;}
+.result-desc{font-size:13px;color:var(--text-2);}
+
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+.result-metric{background:var(--bg-card);padding:14px;text-align:center;}
+.result-metric .rm-val{font-family:var(--mono);font-size:20px;font-weight:700;display:block;}
+.result-metric .rm-label{font-size:10px;color:var(--text-3);margin-top:3px;}
+
+.result-body{padding:16px;}
+.rsec{margin-bottom:14px;}
+.rsec h3{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+.rsec-list{display:flex;flex-direction:column;gap:6px;}
+.rsec-item{display:flex;align-items:flex-start;gap:8px;background:var(--bg-raised);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--text-2);line-height:1.5;}
+.rsec-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+
+.audit-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--green),#16a34a);
+  color:#fff;border:none;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:700;cursor:pointer;font-family:var(--arabic);
+  transition:0.2s;box-shadow:0 0 20px rgba(34,197,94,0.2);
+  margin-bottom:12px;
+}
+.audit-btn:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(34,197,94,0.3);}
+.reset-audit-btn{
+  display:block;width:100%;padding:11px;
+  background:none;border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text-2);font-size:13px;cursor:pointer;font-family:var(--arabic);transition:0.2s;
+  text-align:center;
+}
+.reset-audit-btn:hover{border-color:var(--border-h);color:var(--text);}
+
+/* ── FOOTER ── */
+.page-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;}
+.page-nav-btn{display:flex;align-items:center;gap:6px;padding:9px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-2);font-size:12px;text-decoration:none;transition:0.2s;}
+.page-nav-btn:hover{border-color:var(--border-h);color:var(--text);}
+.page-nav-btn.disabled{opacity:0.3;pointer-events:none;}
+.page-counter{font-family:var(--mono);font-size:11px;color:var(--text-3);}
+.series-footer{position:relative;z-index:1;background:var(--bg-s);border-top:1px solid var(--border);padding:28px 16px;text-align:center;}
+.footer-brand{font-size:16px;font-weight:800;color:var(--red);margin-bottom:4px;}
+.footer-sub{font-size:12px;color:var(--text-3);margin-bottom:20px;}
+.footer-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:500px;margin:0 auto 20px;}
+.footer-link{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:12px;transition:0.2s;}
+.footer-link:hover{border-color:var(--border-h);color:var(--text);}
+.footer-link.active{border-color:rgba(34,197,94,0.35);color:var(--green);}
+.footer-link .fn{font-family:var(--mono);font-size:9px;color:var(--text-3);display:block;}
+.footer-credit{font-size:11px;color:var(--text-3);}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" role="navigation">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">LM</div>
+    <div class="nav-title">الخرائط التفاعلية<span>Laravel Interactive Maps</span></div>
+  </a>
+  <button class="nav-menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="series-drawer" id="seriesDrawer" role="menu">
+  <div class="series-label">السلسلة التعليمية</div>
+  <div class="series-links">
+    <a href="part1-request-lifecycle.html" class="series-link"><span class="part-num">01</span> دورة حياة الطلب</a>
+    <a href="part2-eloquent-cost.html" class="series-link"><span class="part-num">02</span> ملعب تكلفة Eloquent</a>
+    <a href="part3-architecture-helper.html" class="series-link"><span class="part-num">03</span> مساعد قرارات المعمارية</a>
+    <a href="part4-anti-patterns.html" class="series-link"><span class="part-num">04</span> متحف الأخطاء المعمارية</a>
+    <a href="part5-performance-audit.html" class="series-link active"><span class="part-num">05</span> تدقيق الأداء</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero" role="banner">
+  <div class="hero-badge">✅ الجزء الخامس والأخير</div>
+  <h1>تدقيق<br/><em>الأداء</em></h1>
+  <p>اختر نوع مشروعك وأجب على الأسئلة — احصل على درجة ونقاط تحسين فورية.</p>
+</header>
+
+<main class="container" role="main">
+
+  <!-- PROJECT TYPE -->
+  <div class="project-types">
+    <span class="pt-label">نوع مشروعك:</span>
+    <div class="pt-grid" id="projectTypes"></div>
+  </div>
+
+  <!-- LIVE SCORE -->
+  <div class="score-header" id="scoreHeader" aria-live="polite">
+    <div class="score-circle" id="scoreCircle">
+      <span class="score-num" id="scoreNum">0%</span>
+    </div>
+    <div class="score-info">
+      <div class="score-label" id="scoreLabel">ابدأ التدقيق</div>
+      <div class="score-sub" id="scoreSub">علّم على كل نقطة تطبّقها في مشروعك</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar" id="scoreBar" style="width:0%;background:var(--green);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div id="checklist"></div>
+
+  <!-- AUDIT BUTTON -->
+  <button class="audit-btn" id="auditBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    عرض النتائج الكاملة
+  </button>
+
+  <!-- RESULT PANEL -->
+  <div class="result-panel" id="resultPanel" aria-live="polite"></div>
+
+  <button class="reset-audit-btn" id="resetBtn">🔄 إعادة التدقيق من البداية</button>
+
+  <nav class="page-nav">
+    <a href="part4-anti-patterns.html" class="page-nav-btn">← السابق</a>
+    <span class="page-counter">٥ / ٥</span>
+    <span class="page-nav-btn disabled">التالي →</span>
+  </nav>
+</main>
+
+<!-- FOOTER -->
+<footer class="series-footer" role="contentinfo">
+  <div class="footer-brand">🗺️ الخرائط التفاعلية</div>
+  <p class="footer-sub">تجارب تعليمية تفاعلية لمطوري Laravel</p>
+  <nav class="footer-nav">
+    <a href="part1-request-lifecycle.html" class="footer-link"><span><span class="fn">01</span>دورة حياة الطلب</span></a>
+    <a href="part2-eloquent-cost.html" class="footer-link"><span><span class="fn">02</span>ملعب Eloquent</span></a>
+    <a href="part3-architecture-helper.html" class="footer-link"><span><span class="fn">03</span>مساعد المعمارية</span></a>
+    <a href="part4-anti-patterns.html" class="footer-link"><span><span class="fn">04</span>متحف الأخطاء</span></a>
+    <a href="part5-performance-audit.html" class="footer-link active"><span><span class="fn">05</span>تدقيق الأداء</span></a>
+  </nav>
+  <p class="footer-credit">صُنع لمطوري Laravel المهتمين بالمعمارية والأداء والكود النظيف.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════
+   PROJECT TYPES
+═══════════════════════════════════════ */
+const PROJECT_TYPES = [
+  { id:'api',       icon:'⚡', name:'API' },
+  { id:'admin',     icon:'🖥️', name:'Admin Dashboard' },
+  { id:'ecommerce', icon:'🛒', name:'E-commerce' },
+  { id:'content',   icon:'📰', name:'Content Platform' },
+  { id:'saas',      icon:'☁️', name:'SaaS' },
+];
+
+/* ═══════════════════════════════════════
+   CHECKLIST DATA
+═══════════════════════════════════════ */
+const CATEGORIES = [
+  {
+    id:'database',
+    icon:'🗄️',
+    name:'قاعدة البيانات',
+    items:[
+      { id:'eager',   w:'high',   title:'Eager Loading مُفعَّل',         desc:'استخدام with() لتجنب N+1 في كل relationships تُستخدم في loops أو collections.' },
+      { id:'select',  w:'high',   title:'تحديد الأعمدة المطلوبة',        desc:'استخدام select() بدل جلب كل الأعمدة — خاصة في APIs وجداول ذات أعمدة كثيرة.' },
+      { id:'index',   w:'high',   title:'Indexes على الأعمدة المُستعلَم عنها', desc:'كل عمود يُستخدم في where() أو orderBy() أو join() يحتاج index مناسب.' },
+      { id:'paginate',w:'medium', title:'Pagination مُستخدَم',           desc:'لا تستخدم all() أو get() بدون limit في أي صفحة تعرض قائمة من البيانات.' },
+      { id:'chunk',   w:'medium', title:'chunk() أو lazy() للعمليات الضخمة', desc:'عند معالجة آلاف الـ records في jobs أو exports — لا تحملها كلها في الذاكرة.' },
+      { id:'noloop',  w:'high',   title:'لا queries داخل Loops',          desc:'تحقق من عدم وجود DB queries مخفية داخل foreach loops في أي مكان.' },
+    ]
+  },
+  {
+    id:'caching',
+    icon:'⚡',
+    name:'التخزين المؤقت',
+    items:[
+      { id:'route-cache',  w:'high',   title:'Route Cache مُفعَّل في Production', desc:'php artisan route:cache — يحسّن أداء الـ routing بشكل ملحوظ في التطبيقات الكبيرة.' },
+      { id:'config-cache', w:'high',   title:'Config Cache مُفعَّل في Production', desc:'php artisan config:cache — يدمج كل ملفات config في ملف واحد سريع التحميل.' },
+      { id:'redis',        w:'medium', title:'Redis كـ Cache Driver',             desc:'Redis أسرع بكثير من file cache أو database cache للـ production.' },
+      { id:'query-cache',  w:'medium', title:'تخزين نتائج الاستعلامات الثقيلة',   desc:'استعلامات مكلفة لا تتغير كثيراً — مثل reports وstatistics — يجب تخزينها في cache.' },
+      { id:'view-cache',   w:'low',    title:'View Cache مُفعَّل',                 desc:'php artisan view:cache — يُحوِّل Blade templates لـ PHP مُحسَّن مسبقاً.' },
+      { id:'response-cache',w:'medium',title:'Response Caching للـ endpoints الثابتة', desc:'استخدام HTTP cache headers أو package مثل spatie/laravel-response-cache.' },
+    ]
+  },
+  {
+    id:'queues',
+    icon:'📨',
+    name:'Queues والـ Background Jobs',
+    items:[
+      { id:'heavy-queue',  w:'high',   title:'العمليات الثقيلة في Queue',         desc:'Emails, notifications, PDF generation, image processing — كلها في background jobs.' },
+      { id:'horizon',      w:'medium', title:'Laravel Horizon لمراقبة الـ Queues', desc:'في production مع queues مهمة — Horizon يعطيك visibility كاملة على الـ workers.' },
+      { id:'failed-jobs',  w:'high',   title:'معالجة Failed Jobs',                desc:'تعريف failed() method في Jobs المهمة، ومراقبة failed_jobs table بانتظام.' },
+      { id:'job-batching', w:'low',    title:'Job Batching للعمليات المتوازية',    desc:'Bus::batch() لتنفيذ مجموعة jobs بشكل متوازٍ مع tracking للتقدم.' },
+    ]
+  },
+  {
+    id:'app',
+    icon:'🚀',
+    name:'إعدادات التطبيق',
+    items:[
+      { id:'opcache',      w:'high',   title:'OPcache مُفعَّل في Production',     desc:'OPcache يخزن PHP bytecode في الذاكرة — تحسين أداء ضخم جداً لأي تطبيق PHP.' },
+      { id:'debug-off',    w:'high',   title:'Debug Mode مُغلَّق في Production',  desc:'APP_DEBUG=false في production — debug mode يُبطئ التطبيق ويكشف معلومات حساسة.' },
+      { id:'lazy-provider',w:'medium', title:'Deferred Service Providers',        desc:'Service Providers غير ضرورية في كل طلب — استخدم DeferrableProvider interface.' },
+      { id:'octane',       w:'medium', title:'Laravel Octane (للتطبيقات الحرجة)',  desc:'Octane مع Swoole أو RoadRunner يُبقي التطبيق في الذاكرة ويُقلل Bootstrap time لأدنى مستوى.' },
+      { id:'autoload-opt', w:'high',   title:'Composer Autoloader محسَّن',         desc:'composer install --optimize-autoloader --no-dev في production pipeline.' },
+    ]
+  },
+  {
+    id:'monitoring',
+    icon:'📊',
+    name:'المراقبة والرصد',
+    items:[
+      { id:'telescope',   w:'medium', title:'Laravel Telescope (في Development)', desc:'أداة لرصد requests, queries, jobs, cache, exceptions في بيئة التطوير.' },
+      { id:'pulse',       w:'medium', title:'Laravel Pulse (في Production)',      desc:'Dashboard خفيف لرصد application health, slow queries, exceptions في production.' },
+      { id:'slow-queries',w:'high',   title:'رصد Slow Queries',                  desc:'تحديد وتحسين الاستعلامات التي تستغرق أكثر من 100ms — اقتل الـ bottlenecks قبل أن تكبر.' },
+      { id:'error-log',   w:'high',   title:'Logging وError Tracking مُعدَّل',   desc:'Sentry أو Bugsnag أو حتى Slack channel للأخطاء الحرجة — لا تكتشف المشاكل من المستخدمين.' },
+    ]
+  },
+  {
+    id:'api',
+    icon:'🔌',
+    name:'API Performance',
+    items:[
+      { id:'resources',   w:'high',   title:'API Resources لكل Response',        desc:'استخدام JsonResource بدل raw Eloquent models — تتحكم في الـ output وتمنع over-fetching.' },
+      { id:'rate-limit',  w:'medium', title:'Rate Limiting مُطبَّق',              desc:'ThrottleRequests middleware لحماية الـ API من الإساءة وضمان عدالة الاستخدام.' },
+      { id:'n1-api',      w:'high',   title:'لا N+1 في الـ API Endpoints',       desc:'كل endpoint يجلب relationships ضمنياً يجب أن يستخدم with() أو تأكد بـ preventLazyLoading.' },
+      { id:'compression', w:'medium', title:'Response Compression مُفعَّل',       desc:'gzip/brotli compression على الـ web server يقلل حجم الـ API responses بشكل كبير.' },
+      { id:'cursor-pag',  w:'medium', title:'cursorPaginate() للـ APIs الكبيرة', desc:'أداء ثابت بغض النظر عن حجم البيانات — أفضل من paginate() للـ APIs والـ feeds.' },
+    ]
+  },
+];
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+const state = {
+  projectType: 'api',
+  checks: {}, // id -> 'yes' | 'na' | null
+};
+
+const WEIGHT_SCORES = { high: 3, medium: 2, low: 1 };
+
+/* ═══════════════════════════════════════
+   RENDER PROJECT TYPES
+═══════════════════════════════════════ */
+function renderProjectTypes() {
+  const container = document.getElementById('projectTypes');
+  container.innerHTML = PROJECT_TYPES.map(pt => `
+    <button class="pt-btn ${pt.id === state.projectType ? 'active' : ''}" data-pt="${pt.id}">
+      <span class="pt-icon">${pt.icon}</span>
+      <span class="pt-name">${pt.name}</span>
+    </button>`).join('');
+
+  container.querySelectorAll('.pt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.projectType = btn.dataset.pt;
+      renderProjectTypes();
+    });
+  });
+}
+
+/* ═══════════════════════════════════════
+   RENDER CHECKLIST
+═══════════════════════════════════════ */
+function renderChecklist() {
+  const container = document.getElementById('checklist');
+  container.innerHTML = '';
+
+  CATEGORIES.forEach((cat, ci) => {
+    const section = document.createElement('div');
+    section.className = 'cat-section' + (ci === 0 ? ' open' : '');
+    section.setAttribute('data-cat', cat.id);
+
+    const checked = cat.items.filter(i => state.checks[i.id] === 'yes').length;
+    const total   = cat.items.length;
+    const allDone = checked === total;
+
+    section.innerHTML = `
+      <div class="cat-title" role="button" tabindex="0" aria-expanded="${ci===0}">
+        <div class="cat-title-left">
+          <span class="cat-icon">${cat.icon}</span>
+          <span class="cat-name">${cat.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="cat-progress-badge ${allDone?'done':''}">${checked}/${total}</span>
+          <span class="cat-chevron">▼</span>
+        </div>
+      </div>
+      <div class="cat-items">
+        ${cat.items.map(item => renderItem(item)).join('')}
+      </div>`;
+
+    container.appendChild(section);
+
+    // toggle section
+    section.querySelector('.cat-title').addEventListener('click', () => {
+      section.classList.toggle('open');
+    });
+    section.querySelector('.cat-title').addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); section.classList.toggle('open'); }
+    });
+
+    // item clicks
+    section.querySelectorAll('.check-item').forEach(el => {
+      const id = el.dataset.id;
+      el.addEventListener('click', (e) => {
+        if (e.target.classList.contains('check-na-btn')) return;
+        toggleCheck(id, 'yes');
+      });
+      el.querySelector('.check-na-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleCheck(id, 'na');
+      });
+    });
+  });
+}
+
+function renderItem(item) {
+  const st = state.checks[item.id] || null;
+  const isChecked = st === 'yes';
+  const isNA      = st === 'na';
+  const cls = isChecked ? 'checked' : isNA ? 'na' : '';
+  const wLabel = { high:'أولوية عالية', medium:'أولوية متوسطة', low:'أولوية منخفضة' }[item.w];
+  return `
+    <div class="check-item ${cls}" data-id="${item.id}" role="checkbox" aria-checked="${isChecked}" tabindex="0">
+      <div class="check-box">
+        <span class="check-tick">✓</span>
+        <span class="check-na-mark" style="${isNA?'':'display:none'}">N/A</span>
+      </div>
+      <div class="check-body">
+        <div class="check-title">${item.title}</div>
+        <div class="check-desc">${item.desc}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <span class="check-weight w-${item.w}">${wLabel}</span>
+          <button class="check-na-btn" title="لا ينطبق على مشروعي">N/A</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleCheck(id, type) {
+  const curr = state.checks[id];
+  if (curr === type) {
+    delete state.checks[id];
+  } else {
+    state.checks[id] = type;
+  }
+  updateScore();
+  // re-render just the item efficiently
+  const el = document.querySelector(`.check-item[data-id="${id}"]`);
+  if (el) {
+    const item = findItem(id);
+    if (item) {
+      const newSt = state.checks[id] || null;
+      el.className = 'check-item ' + (newSt === 'yes' ? 'checked' : newSt === 'na' ? 'na' : '');
+      el.setAttribute('aria-checked', String(newSt === 'yes'));
+      const naMark = el.querySelector('.check-na-mark');
+      if (naMark) naMark.style.display = newSt === 'na' ? '' : 'none';
+      el.querySelector('.check-title').style.textDecoration = newSt === 'yes' ? 'line-through' : '';
+    }
+  }
+  // update badge
+  updateCatBadge(id);
+}
+
+function findItem(id) {
+  for (const cat of CATEGORIES)
+    for (const item of cat.items)
+      if (item.id === id) return item;
+  return null;
+}
+
+function updateCatBadge(changedId) {
+  for (const cat of CATEGORIES) {
+    if (cat.items.find(i => i.id === changedId)) {
+      const section = document.querySelector(`.cat-section[data-cat="${cat.id}"]`);
+      if (!section) return;
+      const checked = cat.items.filter(i => state.checks[i.id] === 'yes').length;
+      const total   = cat.items.length;
+      const badge   = section.querySelector('.cat-progress-badge');
+      badge.textContent = `${checked}/${total}`;
+      badge.classList.toggle('done', checked === total);
+    }
+  }
+}
+
+/* ═══════════════════════════════════════
+   SCORE CALCULATION
+═══════════════════════════════════════ */
+function calcScore() {
+  let earned = 0, total = 0;
+  CATEGORIES.forEach(cat => {
+    cat.items.forEach(item => {
+      const w = WEIGHT_SCORES[item.w];
+      const st = state.checks[item.id];
+      if (st !== 'na') {
+        total += w;
+        if (st === 'yes') earned += w;
+      }
+    });
+  });
+  return total === 0 ? 0 : Math.round((earned / total) * 100);
+}
+
+function getMaturity(score) {
+  if (score >= 85) return { label:'🏆 ناضج للـ Production',   color:'#22c55e', bg:'rgba(34,197,94,0.1)',  desc:'ممتاز — تطبيقك يطبق أفضل ممارسات الأداء. ركز على المراقبة المستمرة.' };
+  if (score >= 65) return { label:'⭐ واعٍ بالأداء',          color:'#38bdf8', bg:'rgba(56,189,248,0.1)', desc:'جيد جداً — أساس متين. بعض التحسينات ستنقلك للمستوى التالي.' };
+  if (score >= 40) return { label:'🔧 أساس سليم',             color:'#f59e0b', bg:'rgba(245,158,11,0.1)', desc:'بداية جيدة. هناك نقاط مهمة يجب تطبيقها قبل الـ production.' };
+  return           { label:'⚠️ يحتاج اهتماماً',             color:'#ef4444', bg:'rgba(239,68,68,0.1)',  desc:'ابدأ بالنقاط عالية الأولوية فوراً — خاصة قاعدة البيانات والـ Cache.' };
+}
+
+function updateScore() {
+  const score = calcScore();
+  const maturity = getMaturity(score);
+  const deg = (score / 100) * 360;
+  const color = score >= 85 ? '#22c55e' : score >= 65 ? '#38bdf8' : score >= 40 ? '#f59e0b' : '#ef4444';
+
+  document.getElementById('scoreNum').textContent = score + '%';
+  document.getElementById('scoreCircle').style.background =
+    `conic-gradient(${color} ${deg}deg, var(--bg-raised) ${deg}deg)`;
+  document.getElementById('scoreLabel').textContent = maturity.label;
+  document.getElementById('scoreSub').textContent = maturity.desc;
+  document.getElementById('scoreBar').style.width = score + '%';
+  document.getElementById('scoreBar').style.background = color;
+}
+
+/* ═══════════════════════════════════════
+   AUDIT RESULT PANEL
+═══════════════════════════════════════ */
+document.getElementById('auditBtn').addEventListener('click', showResult);
+
+function showResult() {
+  const score = calcScore();
+  const maturity = getMaturity(score);
+
+  // Find strengths / weaknesses
+  const catScores = CATEGORIES.map(cat => {
+    let earned = 0, total = 0;
+    cat.items.forEach(item => {
+      const w = WEIGHT_SCORES[item.w];
+      const st = state.checks[item.id];
+      if (st !== 'na') { total += w; if (st === 'yes') earned += w; }
+    });
+    const pct = total === 0 ? 0 : Math.round((earned/total)*100);
+    return { ...cat, pct };
+  });
+  const sorted = [...catScores].sort((a,b) => b.pct - a.pct);
+  const strongest = sorted[0];
+  const weakest   = sorted[sorted.length-1];
+
+  // Quick wins: high priority not checked
+  const quickWins = [];
+  CATEGORIES.forEach(cat => {
+    cat.items.forEach(item => {
+      if (item.w === 'high' && !state.checks[item.id]) {
+        quickWins.push({ cat: cat.name, item });
+      }
+    });
+  });
+
+  // Advanced next steps: medium not checked
+  const advanced = [];
+  CATEGORIES.forEach(cat => {
+    cat.items.forEach(item => {
+      if (item.w === 'medium' && !state.checks[item.id]) {
+        advanced.push({ cat: cat.name, item });
+      }
+    });
+  });
+
+  const totalChecked = Object.values(state.checks).filter(v => v==='yes').length;
+  const totalItems   = CATEGORIES.reduce((s,c)=>s+c.items.length, 0);
+
+  const panel = document.getElementById('resultPanel');
+  panel.innerHTML = `
+    <div class="result-top" style="background:${maturity.bg};">
+      <div class="result-score-big" style="color:${maturity.color};">${score}%</div>
+      <div class="result-maturity" style="color:${maturity.color};">${maturity.label}</div>
+      <div class="result-desc">${maturity.desc}</div>
+    </div>
+    <div class="result-grid">
+      <div class="result-metric">
+        <span class="rm-val" style="color:var(--green);">${totalChecked}</span>
+        <div class="rm-label">نقطة مُطبَّقة</div>
+      </div>
+      <div class="result-metric">
+        <span class="rm-val" style="color:var(--amber);">${totalItems - totalChecked}</span>
+        <div class="rm-label">نقطة تحتاج اهتماماً</div>
+      </div>
+      <div class="result-metric">
+        <span class="rm-val" style="color:var(--blue);">${strongest?.icon} ${strongest?.pct}%</span>
+        <div class="rm-label">أقوى قسم: ${strongest?.name}</div>
+      </div>
+      <div class="result-metric">
+        <span class="rm-val" style="color:var(--danger);">${weakest?.icon} ${weakest?.pct}%</span>
+        <div class="rm-label">أضعف قسم: ${weakest?.name}</div>
+      </div>
+    </div>
+    <div class="result-body">
+      ${quickWins.length > 0 ? `
+      <div class="rsec">
+        <h3>⚡ Quick Wins — أعلى الأولويات</h3>
+        <div class="rsec-list">
+          ${quickWins.slice(0,5).map(qw => `
+            <div class="rsec-item">
+              <span class="rsec-icon">🎯</span>
+              <span><strong>${qw.item.title}</strong> — ${qw.cat}<br/><span style="font-size:11px;color:var(--text-3);">${qw.item.desc}</span></span>
+            </div>`).join('')}
+        </div>
+      </div>` : `<div class="rsec"><div style="background:var(--green-dim);border:1px solid rgba(34,197,94,0.2);border-radius:var(--radius-sm);padding:12px;color:var(--green);font-size:13px;">✅ رائع! كل النقاط عالية الأولوية مطبَّقة.</div></div>`}
+
+      ${advanced.length > 0 ? `
+      <div class="rsec">
+        <h3>🚀 الخطوات المتقدمة</h3>
+        <div class="rsec-list">
+          ${advanced.slice(0,4).map(a => `
+            <div class="rsec-item">
+              <span class="rsec-icon">💡</span>
+              <span><strong>${a.item.title}</strong><br/><span style="font-size:11px;color:var(--text-3);">${a.item.desc}</span></span>
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+
+      <div class="rsec">
+        <h3>📊 درجة كل قسم</h3>
+        <div class="rsec-list">
+          ${catScores.map(cs => {
+            const col = cs.pct >= 80 ? 'var(--green)' : cs.pct >= 50 ? 'var(--amber)' : 'var(--danger)';
+            return `<div class="rsec-item" style="flex-direction:column;align-items:stretch;gap:6px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span>${cs.icon} <strong>${cs.name}</strong></span>
+                <span style="font-family:var(--mono);color:${col};">${cs.pct}%</span>
+              </div>
+              <div style="height:4px;background:var(--bg-raised);border-radius:99px;overflow:hidden;">
+                <div style="height:100%;width:${cs.pct}%;background:${col};border-radius:99px;transition:width 0.5s;"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+
+  panel.classList.add('show');
+  setTimeout(() => panel.scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+}
+
+/* ═══════════════════════════════════════
+   RESET
+═══════════════════════════════════════ */
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.checks = {};
+  document.getElementById('resultPanel').classList.remove('show');
+  updateScore();
+  renderChecklist();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+const menuBtn = document.getElementById('menuBtn');
+const drawer  = document.getElementById('seriesDrawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+    drawer.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded','false');
+  }
+});
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+renderProjectTypes();
+renderChecklist();
+updateScore();
+</script>
+</body>
+</html>

@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>دورة حياة الطلب في Laravel | الخرائط التفاعلية</title>
+<meta name="description" content="تصور تفاعلي لرحلة الطلب في Laravel من نقطة الدخول حتى الاستجابة — مع تفاصيل كل مرحلة وأبرز الأخطاء الشائعة."/>
+<meta property="og:title" content="دورة حياة الطلب في Laravel"/>
+<meta property="og:description" content="تصور تفاعلي لرحلة الطلب من public/index.php حتى الاستجابة النهائية"/>
+<meta property="og:type" content="website"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════
+   CSS Variables & Reset
+═══════════════════════════════════════════ */
+:root {
+  --bg:          #06090f;
+  --bg-s:        #0c1220;
+  --bg-card:     #101b2e;
+  --bg-raised:   #162035;
+  --bg-hover:    #1c2a42;
+  --red:         #ff2d20;
+  --red-dim:     rgba(255,45,32,0.15);
+  --red-glow:    rgba(255,45,32,0.25);
+  --blue:        #38bdf8;
+  --blue-dim:    rgba(56,189,248,0.1);
+  --green:       #22c55e;
+  --amber:       #f59e0b;
+  --purple:      #a78bfa;
+  --cyan:        #06b6d4;
+  --text:        #e2e8f0;
+  --text-2:      #94a3b8;
+  --text-3:      #4b6380;
+  --border:      rgba(56,189,248,0.1);
+  --border-h:    rgba(56,189,248,0.28);
+  --radius:      12px;
+  --radius-sm:   8px;
+  --mono:        'IBM Plex Mono', monospace;
+  --arabic:      'Tajawal', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--arabic);
+  line-height: 1.7;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+/* subtle dot grid */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(rgba(56,189,248,0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+/* ═══════════════════════════════════════════
+   Top Nav
+═══════════════════════════════════════════ */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,9,15,0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 8px;
+  text-decoration: none;
+}
+.nav-logo {
+  width: 28px; height: 28px;
+  background: var(--red);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 11px; font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+.nav-title {
+  font-size: 13px; font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.nav-title span { display: block; font-size: 10px; font-weight: 400; color: var(--text-2); }
+.nav-menu-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-2); padding: 6px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.nav-menu-btn span {
+  display: block; width: 20px; height: 2px;
+  background: currentColor; border-radius: 2px;
+  transition: 0.3s;
+}
+/* Series drawer */
+.series-drawer {
+  position: fixed; top: 56px; left: 0; right: 0;
+  background: var(--bg-s);
+  border-bottom: 1px solid var(--border);
+  z-index: 99;
+  transform: translateY(-110%);
+  transition: transform 0.3s ease;
+  padding: 16px;
+}
+.series-drawer.open { transform: translateY(0); }
+.series-label { font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.series-links { display: flex; flex-direction: column; gap: 6px; }
+.series-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--text-2);
+  font-size: 13px;
+  transition: 0.2s;
+  border: 1px solid transparent;
+}
+.series-link:hover { background: var(--bg-hover); color: var(--text); }
+.series-link.active {
+  background: var(--red-dim);
+  border-color: var(--red-glow);
+  color: var(--red);
+}
+.series-link .part-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--bg-raised);
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+/* ═══════════════════════════════════════════
+   Hero
+═══════════════════════════════════════════ */
+.hero {
+  position: relative; z-index: 1;
+  padding: 40px 16px 32px;
+  text-align: center;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--red-dim);
+  border: 1px solid var(--red-glow);
+  color: var(--red);
+  font-size: 11px; font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+  letter-spacing: 0.5px;
+}
+.hero h1 {
+  font-size: clamp(22px, 7vw, 36px);
+  font-weight: 800;
+  line-height: 1.25;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, var(--red), #ff6b5b);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  color: var(--text-2); font-size: 14px; max-width: 480px; margin: 0 auto 24px;
+}
+/* View mode pills */
+.view-modes {
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.view-btn {
+  padding: 7px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-2);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s;
+  font-family: var(--arabic);
+}
+.view-btn:hover { border-color: var(--border-h); color: var(--text); }
+.view-btn.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+/* Trace button */
+.trace-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 22px;
+  background: linear-gradient(135deg, var(--red), #cc2418);
+  color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  font-family: var(--arabic);
+  box-shadow: 0 0 20px var(--red-glow);
+  margin-top: 12px;
+}
+.trace-btn:hover { transform: translateY(-1px); box-shadow: 0 0 30px var(--red-glow); }
+.trace-btn:active { transform: translateY(0); }
+.trace-btn svg { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════
+   Main Layout
+═══════════════════════════════════════════ */
+.container { position: relative; z-index: 1; padding: 0 14px 80px; max-width: 700px; margin: 0 auto; }
+
+/* ═══════════════════════════════════════════
+   Lifecycle Timeline
+═══════════════════════════════════════════ */
+.timeline { position: relative; }
+/* vertical line */
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  right: 20px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--red), var(--blue), transparent);
+  z-index: 0;
+}
+.step-card {
+  position: relative;
+  margin-bottom: 10px;
+  padding-right: 52px;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.step-card.visible { opacity: 1; transform: translateX(0); }
+
+/* Step dot on the line */
+.step-dot {
+  position: absolute;
+  right: 12px; top: 18px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  z-index: 1;
+  transition: 0.25s;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-card.active .step-dot,
+.step-card:hover .step-dot {
+  border-color: var(--red);
+  background: var(--red);
+  box-shadow: 0 0 12px var(--red-glow);
+}
+.step-card.traced .step-dot {
+  border-color: var(--blue);
+  background: var(--blue);
+  box-shadow: 0 0 12px rgba(56,189,248,0.4);
+}
+
+.step-inner {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.step-inner:hover { border-color: var(--border-h); }
+.step-card.active .step-inner {
+  border-color: var(--red-glow);
+  box-shadow: 0 0 20px var(--red-dim);
+}
+
+.step-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 14px;
+}
+.step-num {
+  font-family: var(--mono);
+  font-size: 10px; color: var(--text-3);
+  flex-shrink: 0; min-width: 20px;
+}
+.step-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.step-info { flex: 1; min-width: 0; }
+.step-name {
+  font-size: 13px; font-weight: 700;
+  color: var(--text);
+  font-family: var(--mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.step-short { font-size: 11px; color: var(--text-2); margin-top: 1px; }
+.step-tags { display: flex; gap: 4px; margin-right: auto; flex-shrink: 0; }
+.tag {
+  font-size: 9px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 2px 7px; border-radius: 99px; text-transform: uppercase;
+}
+.tag-perf  { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+.tag-arch  { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+.tag-ioc   { background: rgba(6,182,212,0.12); color: var(--cyan); border: 1px solid rgba(6,182,212,0.2); }
+.tag-boot  { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-glow); }
+.tag-http  { background: rgba(56,189,248,0.1); color: var(--blue); border: 1px solid rgba(56,189,248,0.2); }
+.tag-db    { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+
+/* Detail panel (collapsed/expanded) */
+.step-detail {
+  display: none;
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--border);
+}
+.step-card.active .step-detail { display: block; }
+
+/* Tabs inside detail */
+.detail-tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 12px; margin-top: 12px;
+  overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.detail-tabs::-webkit-scrollbar { display: none; }
+.dtab {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-2);
+  font-size: 11px; font-weight: 500;
+  cursor: pointer;
+  font-family: var(--arabic);
+  transition: 0.2s;
+  white-space: nowrap;
+}
+.dtab:hover { border-color: var(--border-h); color: var(--text); }
+.dtab.active { background: var(--bg-raised); border-color: var(--blue); color: var(--blue); }
+
+.dtab-content { display: none; animation: fadeIn 0.2s ease; }
+.dtab-content.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.detail-box {
+  background: var(--bg-raised);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-size: 13px; color: var(--text-2);
+  line-height: 1.7;
+}
+.detail-box strong { color: var(--text); }
+
+.callout {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin-top: 8px;
+  font-size: 12px;
+}
+.callout-warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: #fcd34d; }
+.callout-info { background: var(--blue-dim); border: 1px solid rgba(56,189,248,0.2); color: var(--blue); }
+.callout-success { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); color: #4ade80; }
+.callout-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+code {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: rgba(0,0,0,0.35);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #7dd3fc;
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* ═══════════════════════════════════════════
+   Progress Bar (trace animation)
+═══════════════════════════════════════════ */
+.trace-progress {
+  margin-bottom: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  height: 6px;
+  overflow: hidden;
+  display: none;
+}
+.trace-progress.active { display: block; }
+.trace-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--blue));
+  border-radius: 99px;
+  transition: width 0.5s ease;
+  width: 0%;
+}
+
+/* ═══════════════════════════════════════════
+   View Mode Filters
+═══════════════════════════════════════════ */
+/* highlight for performance view */
+.view-perf .tag-perf,
+.view-perf .step-card[data-perf="high"] .step-inner {
+  border-color: var(--amber) !important;
+}
+.view-perf .step-card:not([data-perf]) { opacity: 0.5; }
+
+/* ═══════════════════════════════════════════
+   Footer / Series Nav
+═══════════════════════════════════════════ */
+.series-footer {
+  position: relative; z-index: 1;
+  background: var(--bg-s);
+  border-top: 1px solid var(--border);
+  padding: 28px 16px;
+  text-align: center;
+}
+.footer-brand {
+  font-size: 16px; font-weight: 800; color: var(--red); margin-bottom: 4px;
+}
+.footer-sub { font-size: 12px; color: var(--text-3); margin-bottom: 20px; }
+.footer-nav {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  max-width: 500px; margin: 0 auto 20px;
+}
+.footer-link {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: var(--text-2);
+  font-size: 12px;
+  transition: 0.2s;
+}
+.footer-link:hover { border-color: var(--border-h); color: var(--text); }
+.footer-link.active { border-color: var(--red-glow); color: var(--red); }
+.footer-link .fn { font-family: var(--mono); font-size: 9px; color: var(--text-3); display: block; }
+.footer-credit { font-size: 11px; color: var(--text-3); }
+
+/* Page nav (prev/next) */
+.page-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 0; margin-bottom: 8px;
+}
+.page-nav-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 9px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2); font-size: 12px;
+  text-decoration: none;
+  transition: 0.2s;
+}
+.page-nav-btn:hover { border-color: var(--border-h); color: var(--text); }
+.page-nav-btn.disabled { opacity: 0.3; pointer-events: none; }
+.page-counter { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+
+/* ═══════════════════════════════════════════
+   Animations
+═══════════════════════════════════════════ */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.traced { animation: pulse 1.5s ease infinite; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<nav class="nav" role="navigation" aria-label="التنقل الرئيسي">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">LM</div>
+    <div class="nav-title">
+      الخرائط التفاعلية
+      <span>Laravel Interactive Maps</span>
+    </div>
+  </a>
+  <button class="nav-menu-btn" id="menuBtn" aria-label="فتح القائمة" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Series Drawer -->
+<div class="series-drawer" id="seriesDrawer" role="menu">
+  <div class="series-label">السلسلة التعليمية</div>
+  <div class="series-links">
+    <a href="part1-request-lifecycle.html" class="series-link active" role="menuitem">
+      <span class="part-num">01</span> دورة حياة الطلب
+    </a>
+    <a href="part2-eloquent-cost.html" class="series-link" role="menuitem">
+      <span class="part-num">02</span> ملعب تكلفة Eloquent
+    </a>
+    <a href="part3-architecture-helper.html" class="series-link" role="menuitem">
+      <span class="part-num">03</span> مساعد قرارات المعمارية
+    </a>
+    <a href="part4-anti-patterns.html" class="series-link" role="menuitem">
+      <span class="part-num">04</span> متحف الأخطاء المعمارية
+    </a>
+    <a href="part5-performance-audit.html" class="series-link" role="menuitem">
+      <span class="part-num">05</span> تدقيق الأداء
+    </a>
+  </div>
+</div>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<header class="hero" role="banner">
+  <div class="hero-badge">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+      <circle cx="5" cy="5" r="5"/>
+    </svg>
+    الجزء الأول من ٥
+  </div>
+  <h1>دورة حياة الطلب<br/>في <em>Laravel</em></h1>
+  <p>اضغط على أي مرحلة لاستكشاف تفاصيلها — من أول سطر ينفذ حتى آخر استجابة تُرسل.</p>
+
+  <div class="view-modes" role="group" aria-label="وضع العرض">
+    <button class="view-btn active" data-view="all">الكل</button>
+    <button class="view-btn" data-view="beginner">مبتدئ</button>
+    <button class="view-btn" data-view="advanced">متقدم</button>
+    <button class="view-btn" data-view="perf">الأداء</button>
+  </div>
+
+  <br/>
+  <button class="trace-btn" id="traceBtn" aria-label="تشغيل تتبع الطلب">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polygon points="5 3 19 12 5 21 5 3"/>
+    </svg>
+    تتبع الطلب تلقائياً
+  </button>
+</header>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="container" role="main">
+
+  <div class="trace-progress" id="traceProgress" aria-label="تقدم تتبع الطلب">
+    <div class="trace-bar" id="traceBar"></div>
+  </div>
+
+  <div class="timeline" id="timeline" role="list">
+    <!-- Steps rendered by JS -->
+  </div>
+
+  <nav class="page-nav" aria-label="التنقل بين الأجزاء">
+    <span class="page-nav-btn disabled">← السابق</span>
+    <span class="page-counter">١ / ٥</span>
+    <a href="part2-eloquent-cost.html" class="page-nav-btn">التالي →</a>
+  </nav>
+</main>
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<footer class="series-footer" role="contentinfo">
+  <div class="footer-brand">🗺️ الخرائط التفاعلية</div>
+  <p class="footer-sub">تجارب تعليمية تفاعلية لمطوري Laravel</p>
+  <nav class="footer-nav" aria-label="روابط السلسلة">
+    <a href="part1-request-lifecycle.html" class="footer-link active">
+      <span><span class="fn">01</span>دورة حياة الطلب</span>
+    </a>
+    <a href="part2-eloquent-cost.html" class="footer-link">
+      <span><span class="fn">02</span>ملعب Eloquent</span>
+    </a>
+    <a href="part3-architecture-helper.html" class="footer-link">
+      <span><span class="fn">03</span>مساعد المعمارية</span>
+    </a>
+    <a href="part4-anti-patterns.html" class="footer-link">
+      <span><span class="fn">04</span>متحف الأخطاء</span>
+    </a>
+    <a href="part5-performance-audit.html" class="footer-link">
+      <span><span class="fn">05</span>تدقيق الأداء</span>
+    </a>
+  </nav>
+  <p class="footer-credit">صُنع لمطوري Laravel المهتمين بالمعمارية والأداء والكود النظيف.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA — Lifecycle Steps
+═══════════════════════════════════════════ */
+const STEPS = [
+  {
+    id: 'index',
+    name: 'public/index.php',
+    short: 'نقطة الدخول الوحيدة للتطبيق',
+    icon: '🚪',
+    iconBg: 'rgba(255,45,32,0.15)',
+    tags: ['boot'],
+    level: 'beginner',
+    perf: 'low',
+    tabs: {
+      ماذا: `
+        <div class="detail-box">
+          هذا أول ملف PHP يُنفَّذ عند وصول أي طلب HTTP.<br/><br/>
+          مهامه الأساسية ثلاث:
+          <ul style="margin-top:8px; padding-right:16px; color:var(--text-2)">
+            <li>تحميل <code>vendor/autoload.php</code> (Composer Autoloader)</li>
+            <li>تهيئة التطبيق عبر <code>bootstrap/app.php</code></li>
+            <li>تمرير الطلب للـ HTTP Kernel وإرسال الاستجابة</li>
+          </ul>
+          <div class="callout callout-info" style="margin-top:10px">
+            <span class="callout-icon">💡</span>
+            <span>كل الطلبات تمر من هنا — Laravel يستخدم نمط <strong>Front Controller</strong></span>
+          </div>
+        </div>`,
+      لماذا: `<div class="detail-box">هذا النمط يضمن أن الإعداد يتم مرة واحدة فقط — autoloading، bootstrapping، error handling كلها تُحمَّل مرة واحدة ثم تُعاد استخدامها طوال دورة حياة الطلب. بدونه كان كل ملف يحتاج إعداده الخاص.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>كثير من المطورين يضيفون كود مباشرة هنا — هذا خطأ فادح. <code>index.php</code> يجب أن يبقى نظيفاً بالكامل.</span></div></div>`,
+      أداء: `<div class="detail-box">تأثيره على الأداء ضئيل جداً. لكن Composer Autoloader له تأثير — استخدم <code>composer dump-autoload --optimize</code> في production لتسريع عملية الـ autoloading بشكل ملحوظ.<div class="callout callout-success" style="margin-top:8px"><span class="callout-icon">✅</span><span>في production: <code>composer install --optimize-autoloader --no-dev</code></span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين <code>index.php</code> و<code>bootstrap/app.php</code>؟"<br/><br/>الإجابة: <code>index.php</code> هو نقطة الدخول الوحيدة (Front Controller)، بينما <code>bootstrap/app.php</code> هو المسؤول الفعلي عن تهيئة التطبيق وربط الـ kernel.</div>`
+    }
+  },
+  {
+    id: 'bootstrap',
+    name: 'bootstrap/app.php',
+    short: 'إنشاء مثيل التطبيق الرئيسي',
+    icon: '⚙️',
+    iconBg: 'rgba(245,158,11,0.15)',
+    tags: ['boot','arch'],
+    level: 'beginner',
+    perf: 'low',
+    tabs: {
+      ماذا: `<div class="detail-box">هنا يُنشأ مثيل <code>Illuminate\\Foundation\\Application</code> — وهو جوهر كل شيء في Laravel.<br/><br/>في Laravel 11+ أصبح هذا الملف أبسط بكثير: يمكنك منه تسجيل <strong>Middleware</strong>، <strong>Providers</strong>، و<strong>Exception Handler</strong> مباشرة.</div>`,
+      لماذا: `<div class="detail-box">بفصل bootstrapping في ملف منفصل، يسهل استخدام التطبيق من سياقات مختلفة — HTTP، Artisan CLI، Tests — كل منها يستخدم نفس مثيل التطبيق لكن مع kernel مختلف.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>في Laravel 10 والأقدم: تسجيل كل شيء هنا بدل استخدام Service Providers يؤدي لملف ضخم يصعب صيانته.</span></div></div>`,
+      أداء: `<div class="detail-box">هذا المرحلة سريعة. الـ Application object بسيط جداً ولا يفعل شيئاً ثقيلاً بذاته — الثقل يأتي لاحقاً في Service Providers.</div>`,
+      انترفيو: `<div class="detail-box">"ما الجديد في bootstrap/app.php في Laravel 11؟"<br/><br/>تم دمج ملفات كثيرة وتبسيط الهيكل — المطور يسجل الـ middleware والـ providers مباشرة بدل الـ Kernel classes المنفصلة.</div>`
+    }
+  },
+  {
+    id: 'container',
+    name: 'Service Container',
+    short: 'قلب التطبيق — حل التبعيات',
+    icon: '📦',
+    iconBg: 'rgba(6,182,212,0.15)',
+    tags: ['ioc','arch'],
+    level: 'advanced',
+    perf: 'medium',
+    tabs: {
+      ماذا: `<div class="detail-box">الـ Service Container هو نظام <strong>IoC (Inversion of Control)</strong> الخاص بـ Laravel. يخزن "وصفات" لإنشاء الـ objects، وحين تطلب class معين يقوم بـ:<br/><br/><ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>فحص constructor للـ class</li><li>حل كل تبعياته تلقائياً</li><li>إنشاء instance وتسليمه</li></ul></div>`,
+      لماذا: `<div class="detail-box">بدون الـ Container كنت ستكتب:<br/><code>new UserService(new UserRepository(new DB(...)))</code><br/><br/>معه تكتب فقط: <code>app(UserService::class)</code><br/>وهو يحل كل شيء. هذا يجعل الكود قابل للاختبار والاستبدال.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>استخدام <code>app()</code> helper مباشرة داخل الـ classes (Service Locator Anti-Pattern) بدل Dependency Injection يخفي التبعيات ويصعّب الاختبار.</span></div></div>`,
+      أداء: `<div class="detail-box">الـ Container نفسه سريع جداً. لكن انتبه لـ <strong>Contextual Binding</strong> المعقد — كلما زادت التبعيات المتشابكة زاد وقت الحل.<div class="callout callout-info" style="margin-top:8px"><span class="callout-icon">💡</span><span>استخدم <code>singleton()</code> للـ services الثقيلة بدل إنشاء instance جديد في كل طلب.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين <code>bind()</code> و<code>singleton()</code>؟"<br/><br/><code>bind()</code>: ينشئ instance جديد في كل resolve.<br/><code>singleton()</code>: يحفظ الـ instance الأول ويعيده في كل مرة. مثالي لـ Database connections و Cache.</div>`
+    }
+  },
+  {
+    id: 'providers',
+    name: 'Service Providers',
+    short: 'تسجيل وتهيئة مكونات التطبيق',
+    icon: '🔌',
+    iconBg: 'rgba(167,139,250,0.15)',
+    tags: ['boot','arch'],
+    level: 'advanced',
+    perf: 'high',
+    tabs: {
+      ماذا: `<div class="detail-box">Service Providers هي <strong>المكان الوحيد الصحيح</strong> لتسجيل أي شيء في الـ Container.<br/><br/>كل Provider له مرحلتان:<br/><ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li><code>register()</code>: تسجيل bindings — لا تنادي providers أخرى هنا</li><li><code>boot()</code>: استخدام ما تم تسجيله — يُنفَّذ بعد register الجميع</li></ul></div>`,
+      لماذا: `<div class="detail-box">بفصل registration عن booting يضمن Laravel أن كل binding متاح قبل أن يُستخدَم. لو كان boot قبل register لحصلت على errors عشوائية.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>تسجيل كل شيء في <code>AppServiceProvider</code> حتى يصبح بحجم ١٠٠٠ سطر. افصل providers حسب المسؤولية.</span></div><div class="callout callout-warn" style="margin-top:6px"><span class="callout-icon">⚠️</span><span>تسجيل Event Listeners يدوياً بدل <code>$listen</code> array أو Discovery — يصعب الصيانة.</span></div></div>`,
+      أداء: `<div class="detail-box"><strong>هذه المرحلة هي الأثقل في Bootstrapping.</strong><br/><br/>كل Provider مُسجَّل يُحمَّل في كل طلب.<div class="callout callout-warn" style="margin-top:8px"><span class="callout-icon">⚡</span><span>استخدم <code>$defer = true</code> (أو <code>DeferrableProvider</code>) للـ Providers التي لا تُحتاج في كل طلب. يقلل bootstrap time بشكل كبير.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما معنى Deferred Provider؟"<br/><br/>Provider لا يُحمَّل إلا عند الحاجة الفعلية لأحد services المسجلة فيه. Laravel يخزن قائمة بـ deferred bindings ويحمّل الـ provider فقط حين يُطلب أحدها.</div>`
+    }
+  },
+  {
+    id: 'kernel',
+    name: 'HTTP Kernel',
+    short: 'مركز معالجة الطلبات HTTP',
+    icon: '🧠',
+    iconBg: 'rgba(56,189,248,0.12)',
+    tags: ['http','arch'],
+    level: 'advanced',
+    perf: 'medium',
+    tabs: {
+      ماذا: `<div class="detail-box">الـ HTTP Kernel يستقبل الـ Request ويمرره عبر سلسلة middleware ثم يعيد Response.<br/><br/>مسؤولياته:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>تعريف Global Middleware</li><li>تعريف Middleware Groups (web, api)</li><li>تعريف Route Middleware</li><li>تشغيل Bootstrap classes</li></ul></div>`,
+      لماذا: `<div class="detail-box">بوجود Kernel مركزي، يمكن التحكم الكامل في تسلسل المعالجة. أيضاً يسمح Laravel بوجود kernels مختلفة — HTTP Kernel للطلبات العادية، وConsole Kernel لـ Artisan commands.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>إضافة كل middleware للـ Global stack بدل ربطه بـ routes محددة — يُثقّل كل طلب بمعالجة غير ضرورية.</span></div></div>`,
+      أداء: `<div class="detail-box">كل middleware في الـ global stack يُنفَّذ على كل طلب — حتى API routes.<div class="callout callout-info" style="margin-top:8px"><span class="callout-icon">💡</span><span>ضع middleware في المجموعات الصحيحة: <code>web</code> أو <code>api</code> بدل global لتجنب تحميل Session/Cookie middleware على API routes.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين web و api middleware groups؟"<br/><br/><code>web</code>: يشمل Session, Cookie, CSRF, Authentication.<br/><code>api</code>: أخف — throttling فقط + Stateless Auth. لا sessions ولا cookies.</div>`
+    }
+  },
+  {
+    id: 'middleware',
+    name: 'Middleware Pipeline',
+    short: 'طبقات المعالجة قبل/بعد الطلب',
+    icon: '🔗',
+    iconBg: 'rgba(34,197,94,0.12)',
+    tags: ['http','arch'],
+    level: 'beginner',
+    perf: 'medium',
+    tabs: {
+      ماذا: `<div class="detail-box">Middleware نمط <strong>Decorator/Pipe</strong> — كل middleware يلف الطلب:<br/><br/><code style="font-size:10px; display:block; direction:ltr; padding:8px; background:rgba(0,0,0,0.3); border-radius:6px; margin-top:8px">// قبل الطلب
+$next = function($request) {
+    // الـ middleware التالي أو الـ controller
+};
+return $next($request);
+// بعد الطلب</code></div>`,
+      لماذا: `<div class="detail-box">يفصل الـ cross-cutting concerns (Auth, Logging, CORS, Rate Limiting) عن الـ business logic. Controller يفترض أن الطلب مسموح به وصحيح — Middleware هو من يتحقق من ذلك.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>وضع business logic داخل middleware — مثل fetching data من DB في كل طلب. Middleware للـ cross-cutting concerns فقط.</span></div></div>`,
+      أداء: `<div class="detail-box">كل middleware يُنفَّذ مرتين (قبل وبعد) لكل طلب. ١٠ middleware تعني ٢٠ execution context.<div class="callout callout-warn" style="margin-top:8px"><span class="callout-icon">⚡</span><span>تجنب DB queries في middleware بقدر الإمكان — بدلاً من ذلك استخدم cached data أو request attributes.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما ترتيب تنفيذ middleware؟"<br/><br/>يتبع نمط Stack (LIFO). أول middleware مسجَّل هو الأخير في Before وأول في After. مثل onion layers — تدخل من الخارج للداخل ثم ترجع.</div>`
+    }
+  },
+  {
+    id: 'router',
+    name: 'Router',
+    short: 'مطابقة الطلب مع الـ Route المناسب',
+    icon: '🗺️',
+    iconBg: 'rgba(255,45,32,0.12)',
+    tags: ['http'],
+    level: 'beginner',
+    perf: 'low',
+    tabs: {
+      ماذا: `<div class="detail-box">الـ Router يفحص الـ URL وطريقة HTTP ويجد الـ Route المطابق. يدعم:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>Static routes</li><li>Dynamic segments: <code>{id}</code></li><li>Optional params: <code>{name?}</code></li><li>Route constraints</li><li>Named routes</li></ul></div>`,
+      لماذا: `<div class="detail-box">بدون Router المركزي، كل ملف PHP كان يتحقق بنفسه من الـ URL — كارثة صيانة. Laravel يخزن كل routes في memory ويطابقها بكفاءة.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>تعريف route واحد بأسماء مختلفة أو تكرار نفس الـ URL pattern — Laravel يستخدم أول مطابقة فقط.</span></div></div>`,
+      أداء: `<div class="detail-box"><strong>استخدم Route Caching في production دائماً:</strong><br/><code>php artisan route:cache</code><br/><br/>يحول ملفات routes إلى ملف PHP مُسلسَل يُحمَّل مرة واحدة. يمكن تحسين الأداء بنسبة تصل لـ 5x في تطبيقات بها آلاف الـ routes.</div>`,
+      انترفيو: `<div class="detail-box">"لماذا لا تعمل Route::resource مع closures في cache؟"<br/><br/>لأن PHP لا تستطيع serialize الـ closures. الحل: استخدم Controller classes دائماً في production ولا تستخدم closures في routes.</div>`
+    }
+  },
+  {
+    id: 'binding',
+    name: 'Route Model Binding',
+    short: 'تحويل الـ ID تلقائياً لـ Model',
+    icon: '🔮',
+    iconBg: 'rgba(167,139,250,0.15)',
+    tags: ['arch'],
+    level: 'beginner',
+    perf: 'medium',
+    tabs: {
+      ماذا: `<div class="detail-box">Laravel يحول قيم الـ route parameters تلقائياً لـ Eloquent Models:<br/><br/><code style="font-size:10px; display:block; direction:ltr; padding:8px; background:rgba(0,0,0,0.3); border-radius:6px; margin-top:8px">// Route: /users/{user}
+// Controller:
+public function show(User $user) {
+  // $user محمّل تلقائياً من DB
+}</code><br/>إذا لم يُوجد الـ record، يُرجع 404 تلقائياً.</div>`,
+      لماذا: `<div class="detail-box">يلغي الحاجة لكتابة <code>User::findOrFail($id)</code> في كل controller method. كود أنظف، أقل تكراراً، وخطأ 404 مضمون تلقائياً.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>استخدام Implicit Binding دون تخصيص الـ column — بالافتراضي يبحث بـ <code>id</code>. لو تريد <code>slug</code> صرّح بذلك في الـ Model أو الـ Route.</span></div></div>`,
+      أداء: `<div class="detail-box">كل Implicit Binding = query إضافية. في الـ endpoint الذي يحتاج multiple bindings، قد تحصل على عدة queries قبل وصول الـ controller.<div class="callout callout-info" style="margin-top:8px"><span class="callout-icon">💡</span><span>استخدم Explicit Binding مع Custom Queries في <code>RouteServiceProvider</code> لتحسين الـ query أو إضافة eager loading.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين Implicit وExplicit Route Model Binding؟"<br/><br/>Implicit: Laravel يحدده تلقائياً من اسم الـ parameter.<br/>Explicit: أنت تحدد في <code>RouteServiceProvider</code> كيف يُحل الـ model — مفيد للـ custom queries أو caching.</div>`
+    }
+  },
+  {
+    id: 'controller',
+    name: 'Controller / Action',
+    short: 'معالجة الطلب وتنسيق الاستجابة',
+    icon: '🎮',
+    iconBg: 'rgba(56,189,248,0.12)',
+    tags: ['arch'],
+    level: 'beginner',
+    perf: 'medium',
+    tabs: {
+      ماذا: `<div class="detail-box">الـ Controller هو مكان الـ <strong>orchestration</strong>، ليس مكان الـ <strong>logic</strong>.<br/><br/>دوره:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>استقبال الـ Request</li><li>تفويض العمل لـ Services/Actions</li><li>إرجاع استجابة مناسبة</li></ul>لا يجب أن يحتوي database queries أو business rules.</div>`,
+      لماذا: `<div class="detail-box">المبدأ هو <strong>Thin Controllers, Fat Services</strong>. Controller يجب أن يكون قصيراً — إذا تجاوز ٥٠ سطراً غالباً هناك منطق يجب نقله.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>"Fat Controller" — وضع كل شيء في الـ controller. Queries مباشرة، business rules، email sending، file uploads. الكل في مكان واحد.</span></div></div>`,
+      أداء: `<div class="detail-box">الـ Controller نفسه لا أثر أداء كبير له. الأثر يأتي مما ينادي. <strong>Invokable Controllers</strong> (<code>__invoke</code>) لا فرق أداء ملموس — الفائدة تنظيمية.</div>`,
+      انترفيو: `<div class="detail-box">"متى تستخدم Invokable Controller بدل method عادية؟"<br/><br/>حين الـ controller يؤدي مهمة واحدة فقط. <code>StoreOrderController</code> أوضح من <code>OrderController@store</code> ويتبع Single Responsibility Principle.</div>`
+    }
+  },
+  {
+    id: 'formrequest',
+    name: 'Form Request Validation',
+    short: 'التحقق من صحة البيانات الواردة',
+    icon: '✅',
+    iconBg: 'rgba(34,197,94,0.12)',
+    tags: ['arch','http'],
+    level: 'beginner',
+    perf: 'low',
+    tabs: {
+      ماذا: `<div class="detail-box">Form Requests تفصل منطق التحقق من الـ Controller.<br/><br/><code style="font-size:10px; display:block; direction:ltr; padding:8px; background:rgba(0,0,0,0.3); border-radius:6px; margin-top:8px">class StoreUserRequest extends FormRequest {
+  public function rules(): array {
+    return [
+      'email' => 'required|email|unique:users',
+      'password' => 'required|min:8',
+    ];
+  }
+  public function authorize(): bool {
+    return true;
+  }
+}</code></div>`,
+      لماذا: `<div class="detail-box">يحافظ على Controller نظيفاً. يمكن مشاركة نفس rules بين controllers. الـ authorize() يفصل منطق Authorization عن Validation. سهل الاختبار بشكل مستقل.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>نسيان <code>authorize()</code> — افتراضياً تُرجع <code>false</code> وهو ما يسبب 403 غريبة. تأكد دائماً من قيمتها.</span></div><div class="callout callout-warn" style="margin-top:6px"><span class="callout-icon">⚠️</span><span>وضع DB queries ثقيلة داخل <code>rules()</code> تُنفَّذ لكل field validation.</span></div></div>`,
+      أداء: `<div class="detail-box">Validation ينتهي مبكراً عند أول فشل إذا لم تُضف <code>sometimes</code> أو <code>bail</code>. استخدم <code>bail</code> على fields الثقيلة (كالـ DB checks) لتجنب queries غير ضرورية.</div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين <code>validate()</code> في Controller و Form Request؟"<br/><br/>وظيفياً متشابهتان. لكن Form Request تفصل الـ validation class، تسمح بـ custom messages، وتتيح استخدام <code>authorize()</code> للـ Policy checks بشكل نظيف.</div>`
+    }
+  },
+  {
+    id: 'business',
+    name: 'Business Logic Layer',
+    short: 'قلب العمليات: Services / Actions',
+    icon: '⚡',
+    iconBg: 'rgba(245,158,11,0.12)',
+    tags: ['arch'],
+    level: 'advanced',
+    perf: 'high',
+    tabs: {
+      ماذا: `<div class="detail-box">هذه الطبقة تحتوي الـ "قيمة الحقيقية" للتطبيق — العمليات التجارية.<br/><br/>خيارات التنظيم:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li><strong>Service Classes</strong>: منطق قابل لإعادة الاستخدام</li><li><strong>Action Classes</strong>: عملية واحدة، SRP كامل</li><li><strong>Domain Classes</strong>: في DDD أو Modular apps</li></ul></div>`,
+      لماذا: `<div class="detail-box">بفصل Business Logic عن HTTP layer:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>يمكن استدعاؤها من Artisan commands</li><li>يمكن استدعاؤها من Jobs</li><li>يمكن اختبارها دون HTTP context</li><li>يمكن مشاركتها بين controllers</li></ul></div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>"God Service" — Service Class بـ ٢٠+ method تفعل كل شيء. هذا نفس مشكلة Fat Controller لكن في مكان آخر.</span></div></div>`,
+      أداء: `<div class="detail-box">معظم performance issues تبدأ هنا — queries غير محسنة، N+1 problems، عمليات synchronous يجب أن تكون في queue. Monitor هذه الطبقة بـ Telescope أو Debugbar.</div>`,
+      انترفيو: `<div class="detail-box">"Service Class أم Action Class؟"<br/><br/>Service: منطق مرتبط بـ domain معين (multiple related operations).<br/>Action: عملية واحدة محددة (Single Responsibility).<br/><br/>Actions أسهل في الاختبار وأوضح في المقصد.</div>`
+    }
+  },
+  {
+    id: 'eloquent',
+    name: 'Eloquent / Database',
+    short: 'التفاعل مع قاعدة البيانات',
+    icon: '🗄️',
+    iconBg: 'rgba(34,197,94,0.12)',
+    tags: ['db','perf'],
+    level: 'beginner',
+    perf: 'high',
+    tabs: {
+      ماذا: `<div class="detail-box">Eloquent هو الـ ORM الخاص بـ Laravel — يحول نتائج Database إلى objects PHP.<br/><br/>يدعم:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>Relationships (has many, belongs to, ...)</li><li>Eager Loading (<code>with()</code>)</li><li>Query Scopes</li><li>Mutators & Casts</li><li>Model Events</li></ul></div>`,
+      لماذا: `<div class="detail-box">يجعل التعامل مع DB سهلاً وقابلاً للقراءة. لكن هذه السهولة تأتي بثمن — يسهل ارتكاب أخطاء أداء كبيرة دون أن تلاحظها.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>N+1 Query Problem — أشهر خطأ في Eloquent. تحميل collection ثم الوصول لـ relationship داخل loop = query لكل record.</span></div></div>`,
+      أداء: `<div class="detail-box"><strong>أهم قواعد أداء Eloquent:</strong><ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>استخدم <code>with()</code> لـ eager loading</li><li>استخدم <code>select()</code> لتحديد الأعمدة</li><li>استخدم <code>chunk()</code> للـ large datasets</li><li>تجنب <code>all()</code> في production</li><li>فعّل <code>strictMode()</code> في development</li></ul></div>`,
+      انترفيو: `<div class="detail-box">"كيف تكشف N+1 في Laravel؟"<br/><br/><code>DB::enableQueryLog()</code> أو استخدم Laravel Debugbar / Telescope لرؤية عدد الـ queries. في Laravel 8+ يمكن استخدام <code>Model::preventLazyLoading()</code> لرمي exception عند lazy loading.</div>`
+    }
+  },
+  {
+    id: 'response',
+    name: 'Response Generation',
+    short: 'تجهيز وإرسال الاستجابة للعميل',
+    icon: '📤',
+    iconBg: 'rgba(56,189,248,0.12)',
+    tags: ['http'],
+    level: 'beginner',
+    perf: 'low',
+    tabs: {
+      ماذا: `<div class="detail-box">Laravel يحول ما يُرجعه الـ controller تلقائياً لـ <code>Response</code> object:<ul style="padding-right:16px; color:var(--text-2); margin-top:6px"><li>String/Array/Collection → JSON Response</li><li>View → HTML Response</li><li>Redirect → 301/302 Response</li><li>Resource → Formatted JSON API Response</li></ul></div>`,
+      لماذا: `<div class="detail-box">هذا التحويل التلقائي يريحك من إدارة headers يدوياً. لكن من المهم فهمه لأنه يؤثر على الـ content-type ولـ API Resources.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>إرجاع Raw Eloquent Model مباشرة من API دون Resource Class — تكشف structure الـ DB وتصعّب التحكم في الـ output لاحقاً.</span></div></div>`,
+      أداء: `<div class="detail-box">فكر في Response Caching للـ endpoints الثابتة. <code>spatie/laravel-response-cache</code> أو استخدام HTTP cache headers (<code>Cache-Control</code>, <code>ETag</code>) يمكن أن يوفر موارد كبيرة.</div>`,
+      انترفيو: `<div class="detail-box">"ما فائدة API Resources؟"<br/><br/>تتحكم في شكل الـ JSON output، تخفي أعمدة DB الداخلية، تتيح conditional attributes، وتسمح بـ versioning لـ API response structure بسهولة.</div>`
+    }
+  },
+  {
+    id: 'terminable',
+    name: 'Terminable Middleware',
+    short: 'عمليات ما بعد إرسال الاستجابة',
+    icon: '🏁',
+    iconBg: 'rgba(245,158,11,0.15)',
+    tags: ['perf','arch'],
+    level: 'advanced',
+    perf: 'high',
+    tabs: {
+      ماذا: `<div class="detail-box">Terminable Middleware له method <code>terminate()</code> تُنفَّذ <strong>بعد إرسال الاستجابة للمستخدم</strong>.<br/><br/><code style="font-size:10px; display:block; direction:ltr; padding:8px; background:rgba(0,0,0,0.3); border-radius:6px; margin-top:8px">class LogRequest {
+  public function handle($request, $next) {
+    return $next($request);
+  }
+  public function terminate($request, $response) {
+    // يُنفَّذ بعد إرسال الـ response
+    Log::channel('requests')->info(...);
+  }
+}</code></div>`,
+      لماذا: `<div class="detail-box">يتيح تنفيذ عمليات "غير حرجة" بعد انتهاء الطلب دون إضافة تأخير للمستخدم. مثالي لـ logging، analytics، cleanup operations.</div>`,
+      خطأشائع: `<div class="detail-box"><div class="callout callout-warn"><span class="callout-icon">⚠️</span><span>وضع عمليات ثقيلة حقيقية في <code>terminate()</code> ظناً أنها "لا تؤثر" — في FPM هي تؤخر إعادة استخدام الـ process. استخدم Queue بدلاً لها.</span></div></div>`,
+      أداء: `<div class="detail-box"><div class="callout callout-success"><span class="callout-icon">✅</span><span>في PHP-FPM، <code>fastcgi_finish_request()</code> يُرسل الاستجابة للعميل ثم يكمل PHP التنفيذ. Laravel يستخدم هذا تلقائياً — استغل terminable middleware بذكاء.</span></div></div>`,
+      انترفيو: `<div class="detail-box">"ما الفرق بين terminate() وQueue Job؟"<br/><br/>terminate(): يعمل في نفس process، لا async حقيقي، يؤخر إعادة استخدام الـ worker.<br/>Queue Job: async حقيقي، process منفصل، مع retry mechanism، مثالي للمهام الثقيلة.</div>`
+    }
+  }
+];
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let activeStep = null;
+let currentView = 'all';
+let tracing = false;
+let traceInterval = null;
+let traceIndex = 0;
+
+/* ═══════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════ */
+function renderSteps() {
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = '';
+
+  STEPS.forEach((step, i) => {
+    const card = document.createElement('div');
+    card.className = 'step-card';
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('data-id', step.id);
+    card.setAttribute('data-level', step.level);
+    if (step.perf === 'high') card.setAttribute('data-perf', 'high');
+
+    const tagHTML = step.tags.map(t => `<span class="tag tag-${t}">${tagLabel(t)}</span>`).join('');
+    const tabKeys = Object.keys(step.tabs);
+    const firstTab = tabKeys[0];
+
+    const tabBtns = tabKeys.map((k, ti) =>
+      `<button class="dtab ${ti===0?'active':''}" data-tab="${k}">${k}</button>`
+    ).join('');
+
+    const tabContents = tabKeys.map((k, ti) =>
+      `<div class="dtab-content ${ti===0?'active':''}" data-content="${k}">${step.tabs[k]}</div>`
+    ).join('');
+
+    card.innerHTML = `
+      <div class="step-dot" aria-hidden="true"></div>
+      <div class="step-inner" tabindex="0" role="button" aria-expanded="false" aria-label="مرحلة: ${step.name}">
+        <div class="step-header">
+          <span class="step-num">${String(i+1).padStart(2,'0')}</span>
+          <div class="step-icon" style="background:${step.iconBg}">${step.icon}</div>
+          <div class="step-info">
+            <div class="step-name">${step.name}</div>
+            <div class="step-short">${step.short}</div>
+          </div>
+          <div class="step-tags">${tagHTML}</div>
+        </div>
+        <div class="step-detail">
+          <div class="detail-tabs">${tabBtns}</div>
+          ${tabContents}
+        </div>
+      </div>`;
+
+    timeline.appendChild(card);
+
+    // animate in with delay
+    setTimeout(() => card.classList.add('visible'), 60 + i * 50);
+
+    // click to expand
+    const inner = card.querySelector('.step-inner');
+    inner.addEventListener('click', () => toggleStep(card));
+    inner.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleStep(card); }
+    });
+
+    // tab switching
+    card.querySelectorAll('.dtab').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const key = btn.dataset.tab;
+        card.querySelectorAll('.dtab').forEach(b => b.classList.toggle('active', b.dataset.tab === key));
+        card.querySelectorAll('.dtab-content').forEach(c => c.classList.toggle('active', c.dataset.content === key));
+      });
+    });
+  });
+}
+
+function tagLabel(t) {
+  const map = { perf:'أداء', arch:'معمارية', ioc:'IOC', boot:'بوت', http:'HTTP', db:'DB' };
+  return map[t] || t;
+}
+
+function toggleStep(card) {
+  const id = card.dataset.id;
+  const inner = card.querySelector('.step-inner');
+  if (activeStep === id) {
+    card.classList.remove('active');
+    inner.setAttribute('aria-expanded', 'false');
+    activeStep = null;
+  } else {
+    // close previous
+    if (activeStep) {
+      const prev = document.querySelector(`.step-card[data-id="${activeStep}"]`);
+      if (prev) {
+        prev.classList.remove('active');
+        prev.querySelector('.step-inner').setAttribute('aria-expanded', 'false');
+      }
+    }
+    card.classList.add('active');
+    inner.setAttribute('aria-expanded', 'true');
+    activeStep = id;
+    setTimeout(() => card.scrollIntoView({ behavior:'smooth', block:'nearest' }), 50);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   VIEW MODES
+═══════════════════════════════════════════ */
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    applyViewFilter(currentView);
+  });
+});
+
+function applyViewFilter(view) {
+  const cards = document.querySelectorAll('.step-card');
+  cards.forEach(card => {
+    const level = card.dataset.level;
+    const hasPerfTag = card.querySelector('.tag-perf');
+    if (view === 'all') {
+      card.style.opacity = '1';
+      card.style.display = '';
+    } else if (view === 'beginner') {
+      const dim = level === 'advanced';
+      card.style.opacity = dim ? '0.45' : '1';
+    } else if (view === 'advanced') {
+      const dim = level === 'beginner';
+      card.style.opacity = dim ? '0.45' : '1';
+    } else if (view === 'perf') {
+      const highPerf = card.dataset.perf === 'high' || hasPerfTag;
+      card.style.opacity = highPerf ? '1' : '0.35';
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   TRACE ANIMATION
+═══════════════════════════════════════════ */
+document.getElementById('traceBtn').addEventListener('click', () => {
+  if (tracing) {
+    stopTrace();
+    return;
+  }
+  startTrace();
+});
+
+function startTrace() {
+  tracing = true;
+  traceIndex = 0;
+  document.getElementById('traceBtn').innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    إيقاف التتبع`;
+  document.getElementById('traceProgress').classList.add('active');
+
+  // close any open step
+  if (activeStep) {
+    document.querySelector(`.step-card[data-id="${activeStep}"]`)?.classList.remove('active');
+    activeStep = null;
+  }
+
+  // remove previous traced
+  document.querySelectorAll('.step-card').forEach(c => c.classList.remove('traced'));
+
+  runTrace();
+}
+
+function runTrace() {
+  if (traceIndex >= STEPS.length) {
+    // done
+    setTimeout(stopTrace, 800);
+    return;
+  }
+
+  const step = STEPS[traceIndex];
+  const card = document.querySelector(`.step-card[data-id="${step.id}"]`);
+  if (card) {
+    card.classList.add('traced');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  const pct = ((traceIndex + 1) / STEPS.length * 100).toFixed(0);
+  document.getElementById('traceBar').style.width = pct + '%';
+
+  traceIndex++;
+  traceInterval = setTimeout(runTrace, 550);
+}
+
+function stopTrace() {
+  tracing = false;
+  clearTimeout(traceInterval);
+  document.getElementById('traceBtn').innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    تتبع الطلب تلقائياً`;
+  document.getElementById('traceProgress').classList.remove('active');
+  document.getElementById('traceBar').style.width = '0%';
+  document.querySelectorAll('.step-card').forEach(c => c.classList.remove('traced'));
+}
+
+/* ═══════════════════════════════════════════
+   NAV MENU
+═══════════════════════════════════════════ */
+const menuBtn = document.getElementById('menuBtn');
+const drawer = document.getElementById('seriesDrawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+    drawer.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+renderSteps();
+</script>
+</body>
+</html>

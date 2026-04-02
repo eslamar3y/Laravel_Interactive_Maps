@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>مساعد قرارات المعمارية | الخرائط التفاعلية</title>
+<meta name="description" content="أداة تفاعلية تساعدك على تحديد أين يجب أن يُكتب الكود في Laravel — Controllers, Services, Actions, Jobs وغيرها."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#06090f; --bg-s:#0c1220; --bg-card:#101b2e; --bg-raised:#162035; --bg-hover:#1c2a42;
+  --red:#ff2d20; --red-dim:rgba(255,45,32,0.15); --red-glow:rgba(255,45,32,0.25);
+  --blue:#38bdf8; --blue-dim:rgba(56,189,248,0.1);
+  --green:#22c55e; --green-dim:rgba(34,197,94,0.12);
+  --amber:#f59e0b; --amber-dim:rgba(245,158,11,0.12);
+  --purple:#a78bfa; --purple-dim:rgba(167,139,250,0.1);
+  --cyan:#06b6d4; --cyan-dim:rgba(6,182,212,0.1);
+  --danger:#ef4444; --danger-dim:rgba(239,68,68,0.12);
+  --text:#e2e8f0; --text-2:#94a3b8; --text-3:#4b6380;
+  --border:rgba(56,189,248,0.1); --border-h:rgba(56,189,248,0.28);
+  --radius:12px; --radius-sm:8px;
+  --mono:'IBM Plex Mono',monospace; --arabic:'Tajawal',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:16px;scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--arabic);line-height:1.7;overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(rgba(167,139,250,0.04) 1px,transparent 1px);background-size:26px 26px;pointer-events:none;z-index:0;}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(6,9,15,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{display:flex;align-items:center;gap:8px;text-decoration:none;}
+.nav-logo{width:28px;height:28px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;}
+.nav-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.2;}
+.nav-title span{display:block;font-size:10px;font-weight:400;color:var(--text-2);}
+.nav-menu-btn{background:none;border:none;cursor:pointer;color:var(--text-2);padding:6px;display:flex;flex-direction:column;gap:4px;}
+.nav-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;}
+.series-drawer{position:fixed;top:56px;left:0;right:0;background:var(--bg-s);border-bottom:1px solid var(--border);z-index:99;transform:translateY(-110%);transition:transform 0.3s ease;padding:16px;}
+.series-drawer.open{transform:translateY(0);}
+.series-label{font-size:10px;font-weight:600;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.series-links{display:flex;flex-direction:column;gap:6px;}
+.series-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:13px;transition:0.2s;border:1px solid transparent;}
+.series-link:hover{background:var(--bg-hover);color:var(--text);}
+.series-link.active{background:var(--red-dim);border-color:var(--red-glow);color:var(--red);}
+.series-link .part-num{font-family:var(--mono);font-size:10px;background:var(--bg-raised);padding:2px 6px;border-radius:4px;}
+
+/* HERO */
+.hero{position:relative;z-index:1;padding:36px 16px 24px;text-align:center;}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--purple-dim);border:1px solid rgba(167,139,250,0.25);color:var(--purple);font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:14px;font-family:var(--mono);}
+.hero h1{font-size:clamp(20px,6.5vw,34px);font-weight:800;line-height:1.3;margin-bottom:10px;}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero p{color:var(--text-2);font-size:14px;max-width:460px;margin:0 auto;}
+
+/* CONTAINER */
+.container{position:relative;z-index:1;padding:20px 14px 80px;max-width:680px;margin:0 auto;}
+
+/* PROGRESS INDICATOR */
+.progress-track{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:20px;}
+.progress-label{font-size:11px;color:var(--text-3);margin-bottom:8px;display:flex;justify-content:space-between;}
+.progress-bar-track{height:4px;background:var(--bg-raised);border-radius:99px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:99px;transition:width 0.4s ease;}
+.breadcrumb{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.crumb{font-size:10px;padding:2px 8px;background:var(--bg-raised);border-radius:99px;color:var(--text-3);}
+.crumb.active{background:var(--purple-dim);color:var(--purple);}
+
+/* QUESTION CARD */
+.question-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 16px;margin-bottom:16px;animation:fadeSlide 0.3s ease;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.q-icon{font-size:28px;margin-bottom:10px;display:block;}
+.q-text{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;line-height:1.4;}
+.q-hint{font-size:12px;color:var(--text-2);margin-bottom:16px;}
+.q-options{display:flex;flex-direction:column;gap:8px;}
+.q-option{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;
+  background:var(--bg-raised);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:0.2s;
+  font-family:var(--arabic);
+  font-size:13px;color:var(--text-2);
+  text-align:right;
+}
+.q-option:hover{border-color:var(--purple);color:var(--text);background:var(--bg-hover);}
+.q-option .opt-icon{font-size:18px;flex-shrink:0;}
+.q-option .opt-text{flex:1;}
+.q-option .opt-hint{font-size:10px;color:var(--text-3);display:block;margin-top:2px;}
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;color:var(--text-3);font-size:12px;cursor:pointer;font-family:var(--arabic);transition:0.2s;margin-bottom:12px;}
+.back-btn:hover{border-color:var(--border-h);color:var(--text);}
+.reset-btn{display:inline-flex;align-items:center;gap:6px;background:var(--red-dim);border:1px solid var(--red-glow);border-radius:var(--radius-sm);padding:7px 14px;color:var(--red);font-size:12px;cursor:pointer;font-family:var(--arabic);transition:0.2s;}
+.reset-btn:hover{background:rgba(255,45,32,0.22);}
+
+/* RESULT CARD */
+.result-card{background:var(--bg-card);border:1px solid rgba(167,139,250,0.3);border-radius:var(--radius);overflow:hidden;animation:fadeSlide 0.4s ease;}
+.result-hero{background:linear-gradient(135deg,rgba(167,139,250,0.12),rgba(6,182,212,0.08));padding:20px 16px;text-align:center;border-bottom:1px solid var(--border);}
+.result-label{font-size:10px;font-weight:600;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.result-name{font-size:22px;font-weight:800;color:var(--purple);font-family:var(--mono);margin-bottom:4px;}
+.result-desc{font-size:13px;color:var(--text-2);}
+.result-tags-row{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.result-tag{font-size:10px;font-weight:600;padding:3px 10px;border-radius:99px;}
+.tag-complexity-low{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,0.2);}
+.tag-complexity-med{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,0.2);}
+.tag-complexity-high{background:var(--danger-dim);color:var(--danger);border:1px solid rgba(239,68,68,0.2);}
+.result-body{padding:16px;}
+.result-section{margin-bottom:14px;}
+.result-section h3{font-size:12px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;}
+.result-box{background:var(--bg-raised);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text-2);line-height:1.7;}
+.result-box strong{color:var(--text);}
+.alt-list{display:flex;flex-direction:column;gap:6px;}
+.alt-item{display:flex;align-items:flex-start;gap:8px;background:var(--bg-raised);border-radius:var(--radius-sm);padding:10px;font-size:12px;color:var(--text-2);}
+.alt-name{font-family:var(--mono);font-size:11px;color:var(--cyan);flex-shrink:0;min-width:110px;}
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.metric-box{background:var(--bg-raised);border-radius:var(--radius-sm);padding:10px;text-align:center;}
+.metric-box .m-val{font-size:18px;margin-bottom:3px;}
+.metric-box .m-label{font-size:10px;color:var(--text-3);}
+.smell-warn{display:flex;align-items:flex-start;gap:8px;background:var(--amber-dim);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius-sm);padding:10px;font-size:12px;color:#fcd34d;}
+code{font-family:var(--mono);font-size:11px;background:rgba(0,0,0,0.35);padding:1px 6px;border-radius:4px;color:#7dd3fc;direction:ltr;unicode-bidi:embed;}
+
+/* FOOTER */
+.series-footer{position:relative;z-index:1;background:var(--bg-s);border-top:1px solid var(--border);padding:28px 16px;text-align:center;}
+.footer-brand{font-size:16px;font-weight:800;color:var(--red);margin-bottom:4px;}
+.footer-sub{font-size:12px;color:var(--text-3);margin-bottom:20px;}
+.footer-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:500px;margin:0 auto 20px;}
+.footer-link{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:12px;transition:0.2s;}
+.footer-link:hover{border-color:var(--border-h);color:var(--text);}
+.footer-link.active{border-color:rgba(167,139,250,0.35);color:var(--purple);}
+.footer-link .fn{font-family:var(--mono);font-size:9px;color:var(--text-3);display:block;}
+.footer-credit{font-size:11px;color:var(--text-3);}
+.page-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;}
+.page-nav-btn{display:flex;align-items:center;gap:6px;padding:9px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-2);font-size:12px;text-decoration:none;transition:0.2s;}
+.page-nav-btn:hover{border-color:var(--border-h);color:var(--text);}
+.page-counter{font-family:var(--mono);font-size:11px;color:var(--text-3);}
+</style>
+</head>
+<body>
+
+<nav class="nav" role="navigation">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">LM</div>
+    <div class="nav-title">الخرائط التفاعلية <span>Laravel Interactive Maps</span></div>
+  </a>
+  <button class="nav-menu-btn" id="menuBtn" aria-label="فتح القائمة" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="series-drawer" id="seriesDrawer" role="menu">
+  <div class="series-label">السلسلة التعليمية</div>
+  <div class="series-links">
+    <a href="part1-request-lifecycle.html" class="series-link" role="menuitem"><span class="part-num">01</span> دورة حياة الطلب</a>
+    <a href="part2-eloquent-cost.html" class="series-link" role="menuitem"><span class="part-num">02</span> ملعب تكلفة Eloquent</a>
+    <a href="part3-architecture-helper.html" class="series-link active" role="menuitem"><span class="part-num">03</span> مساعد قرارات المعمارية</a>
+    <a href="part4-anti-patterns.html" class="series-link" role="menuitem"><span class="part-num">04</span> متحف الأخطاء المعمارية</a>
+    <a href="part5-performance-audit.html" class="series-link" role="menuitem"><span class="part-num">05</span> تدقيق الأداء</a>
+  </div>
+</div>
+
+<header class="hero" role="banner">
+  <div class="hero-badge">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="5"/></svg>
+    الجزء الثالث من ٥
+  </div>
+  <h1>مساعد قرارات<br/><em>المعمارية</em></h1>
+  <p>أجب على أسئلة بسيطة واحصل على توصية دقيقة — أين يجب أن يعيش هذا الكود؟</p>
+</header>
+
+<main class="container" role="main">
+  <div id="app"></div>
+
+  <nav class="page-nav">
+    <a href="part2-eloquent-cost.html" class="page-nav-btn">← السابق</a>
+    <span class="page-counter">٣ / ٥</span>
+    <a href="part4-anti-patterns.html" class="page-nav-btn">التالي →</a>
+  </nav>
+</main>
+
+<footer class="series-footer" role="contentinfo">
+  <div class="footer-brand">🗺️ الخرائط التفاعلية</div>
+  <p class="footer-sub">تجارب تعليمية تفاعلية لمطوري Laravel</p>
+  <nav class="footer-nav">
+    <a href="part1-request-lifecycle.html" class="footer-link"><span><span class="fn">01</span>دورة حياة الطلب</span></a>
+    <a href="part2-eloquent-cost.html" class="footer-link"><span><span class="fn">02</span>ملعب Eloquent</span></a>
+    <a href="part3-architecture-helper.html" class="footer-link active"><span><span class="fn">03</span>مساعد المعمارية</span></a>
+    <a href="part4-anti-patterns.html" class="footer-link"><span><span class="fn">04</span>متحف الأخطاء</span></a>
+    <a href="part5-performance-audit.html" class="footer-link"><span><span class="fn">05</span>تدقيق الأداء</span></a>
+  </nav>
+  <p class="footer-credit">صُنع لمطوري Laravel المهتمين بالمعمارية والأداء والكود النظيف.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════
+   DECISION TREE DATA
+═══════════════════════════════════════ */
+const TREE = {
+  start: {
+    icon: '🤔',
+    question: 'ما طبيعة الكود الذي تريد تنظيمه؟',
+    hint: 'فكر في المسؤولية الأساسية — ماذا يفعل هذا الكود؟',
+    options: [
+      { text: 'يتعامل مع HTTP Request/Response مباشرة', hint: 'استقبال بيانات، إرجاع رد', icon: '🌐', next: 'http_specific' },
+      { text: 'تحقق من صحة البيانات أو صلاحيات المستخدم', hint: 'Validation أو Authorization', icon: '🔐', next: 'validation_auth' },
+      { text: 'منطق أعمال أو معالجة بيانات', hint: 'عمليات حسابية، تحويل، إدارة', icon: '⚙️', next: 'business_logic' },
+      { text: 'مهمة في الخلفية أو بعد حدث معين', hint: 'Email, notification, queue, event', icon: '📨', next: 'background_work' },
+      { text: 'متعلق بدورة حياة الـ Model', hint: 'creating, updating, deleting observers', icon: '🗄️', next: 'model_lifecycle' },
+      { text: 'Transformation أو تنسيق البيانات فقط', hint: 'تحويل شكل البيانات للعرض أو API', icon: '🔄', next: 'transform_only' },
+    ]
+  },
+  http_specific: {
+    icon: '🌐',
+    question: 'هل المنطق بسيط بما يكفي ليكون في الـ Controller مباشرة؟',
+    hint: 'قاعدة: Controller يجب ألا يتجاوز 50 سطراً. هل يمكنك تفويض الثقيل لـ Service؟',
+    options: [
+      { text: 'نعم — orchestration بسيطة، أقل من 20 سطراً', hint: 'استقبال → فوّض → أرجع رد', icon: '✅', next: 'result_controller' },
+      { text: 'لا — منطق معقد ومتعدد الخطوات', hint: 'يحتاج Service أو Action class', icon: '🔧', next: 'complex_http' },
+    ]
+  },
+  complex_http: {
+    icon: '🔧',
+    question: 'هل هذا المنطق سيُستخدم في أكثر من مكان؟',
+    hint: 'Controller آخر؟ Artisan command؟ Job؟',
+    options: [
+      { text: 'نعم — سيُعاد استخدامه في سياقات مختلفة', hint: 'Service class مناسبة هنا', icon: '♻️', next: 'result_service' },
+      { text: 'لا — مهمة واحدة محددة لهذا الـ endpoint فقط', hint: 'Action class — Single Responsibility', icon: '🎯', next: 'result_action' },
+    ]
+  },
+  validation_auth: {
+    icon: '🔐',
+    question: 'ما نوع الفحص الذي تحتاجه؟',
+    hint: 'هل تتحقق من صحة البيانات أم من صلاحية المستخدم؟',
+    options: [
+      { text: 'التحقق من صحة البيانات الواردة (Validation)', hint: 'rules, messages, custom validators', icon: '📋', next: 'result_formrequest' },
+      { text: 'التحقق من صلاحية المستخدم (Authorization)', hint: 'هل مسموح لهذا المستخدم؟', icon: '🚫', next: 'result_policy' },
+      { text: 'فحص على كل طلب (Cross-cutting)', hint: 'Auth, Rate limiting, Headers', icon: '🔗', next: 'result_middleware' },
+    ]
+  },
+  business_logic: {
+    icon: '⚙️',
+    question: 'هل العملية تحتاج إعادة استخدام في سياقات متعددة؟',
+    hint: 'مثلاً: Console command + API + Test مستقل',
+    options: [
+      { text: 'نعم — منطق مشترك بين controllers أو commands', hint: 'يستحق Service class', icon: '♻️', next: 'service_reuse' },
+      { text: 'لا — عملية واحدة محددة جداً', hint: 'Action class مثالية هنا', icon: '🎯', next: 'result_action' },
+    ]
+  },
+  service_reuse: {
+    icon: '♻️',
+    question: 'هل الـ Service سيحتوي على منطق متعلق بـ Domain واحد أم مسؤوليات متعددة؟',
+    hint: 'God Service Class هو anti-pattern شائع',
+    options: [
+      { text: 'Domain واحد — OrderService, PaymentService', hint: 'خذ حذرك من God Service مع الوقت', icon: '✅', next: 'result_service' },
+      { text: 'مسؤوليات متعددة ومتنوعة', hint: 'افصل إلى Actions أو multiple Services', icon: '✂️', next: 'result_action' },
+    ]
+  },
+  background_work: {
+    icon: '📨',
+    question: 'هل العملية تحتاج أن تنفذ بشكل async في الخلفية؟',
+    hint: 'هل المستخدم ينتظر النتيجة أم يمكن تأخيرها؟',
+    options: [
+      { text: 'نعم — ثقيلة أو قابلة للتأجيل', hint: 'Queue Job هو الحل الصحيح', icon: '⚡', next: 'result_job' },
+      { text: 'لا — لكنها رد فعل على حدث معين', hint: 'Event/Listener pattern', icon: '📡', next: 'result_event' },
+    ]
+  },
+  model_lifecycle: {
+    icon: '🗄️',
+    question: 'هل تحتاج الاستجابة لتغيير state الـ Model (created, updated, deleted)?',
+    hint: 'Observer يراقب تغييرات الـ Model تلقائياً',
+    options: [
+      { text: 'نعم — أريد ربط منطق بـ Model events', hint: 'Observer يفصل هذا المنطق بشكل نظيف', icon: '👁️', next: 'result_observer' },
+      { text: 'لا — أضيف behavior للـ Model نفسه', hint: 'Methods, Scopes, Relationships, Casts', icon: '🗃️', next: 'result_model' },
+    ]
+  },
+  transform_only: {
+    icon: '🔄',
+    question: 'ما نوع التحويل الذي تحتاجه؟',
+    hint: 'تنسيق API response؟ أم نقل بيانات بين layers؟',
+    options: [
+      { text: 'تنسيق JSON response لـ API', hint: 'Consistent API responses', icon: '📤', next: 'result_resource' },
+      { text: 'نقل بيانات typed بين الـ layers', hint: 'تجنب magic arrays و stdClass', icon: '📦', next: 'result_dto' },
+    ]
+  },
+
+  /* ──────── RESULTS ──────── */
+  result_controller: {
+    type: 'result',
+    name: 'Controller',
+    icon: '🎮',
+    color: 'var(--blue)',
+    desc: 'الـ Controller مناسب هنا — orchestration بسيطة واضحة.',
+    why: `Controller مسؤوليته <strong>التنسيق</strong>: يستقبل الطلب، يفوّض المعالجة، يعيد الرد. لا business logic، لا database queries مباشرة.`,
+    whyNot: `إذا بدأ الـ Controller بالتورم (Fat Controller) أو احتجت نفس المنطق في مكان آخر — انقله لـ Service أو Action class.`,
+    alternatives: [
+      { name: 'Action Class', reason: 'لو المهمة تستحق Single Responsibility class خاص بها' },
+      { name: 'Service Class', reason: 'لو ستعيد استخدام المنطق في commands أو jobs' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐⭐⭐',
+    example: `// Thin Controller مثالي
+class StoreOrderController extends Controller {
+    public function __invoke(StoreOrderRequest $request, CreateOrder $action): JsonResponse {
+        $order = $action->execute($request->validated());
+        return OrderResource::make($order);
+    }
+}`,
+    smell: null
+  },
+  result_action: {
+    type: 'result',
+    name: 'Action Class',
+    icon: '⚡',
+    color: 'var(--amber)',
+    desc: 'Action Class — مهمة واحدة، مسؤولية واحدة، قابلية اختبار عالية.',
+    why: `Action Class تمثل <strong>عملية واحدة محددة</strong>. <code>CreateOrder</code>, <code>ProcessPayment</code>, <code>SendWelcomeEmail</code>. يمكن حقنها في controllers, commands, jobs, وtesters بدون HTTP context.`,
+    whyNot: `إذا كانت العملية بسيطة جداً (سطر أو سطران) قد تكون overkill. وإذا كانت ستُستخدم في سياقات كثيرة مع related operations — ضعها في Service.`,
+    alternatives: [
+      { name: 'Service Class', reason: 'لو هناك مجموعة من الـ actions المرتبطة بـ domain واحد' },
+      { name: 'Controller Method', reason: 'لو المهمة بسيطة جداً ولن تُعاد' },
+      { name: 'Job', reason: 'لو يجب تنفيذها async في queue' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `class CreateOrder {
+    public function __construct(
+        private OrderRepository $orders,
+        private PaymentService $payments,
+    ) {}
+
+    public function execute(array $data): Order {
+        $order = $this->orders->create($data);
+        $this->payments->charge($order);
+        return $order;
+    }
+}`,
+    smell: null
+  },
+  result_service: {
+    type: 'result',
+    name: 'Service Class',
+    icon: '🔧',
+    color: 'var(--cyan)',
+    desc: 'Service Class — منطق أعمال مُنظَّم ومُعاد استخدامه.',
+    why: `Service Class مناسبة لـ<strong>مجموعة من العمليات المرتبطة</strong> بـ domain واحد. يمكن استدعاؤها من Controllers، Commands، Jobs، وTests.`,
+    whyNot: `تجنب "God Service" — Service بـ 20+ method. إذا كبرت: افصلها إلى Actions أو multiple smaller Services.`,
+    alternatives: [
+      { name: 'Action Classes', reason: 'لو كل method مستقلة ولا يوجد state مشترك' },
+      { name: 'Domain Class', reason: 'في تطبيقات DDD مع bounded contexts' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `class OrderService {
+    public function create(array $data): Order { ... }
+    public function cancel(Order $order): void { ... }
+    public function refund(Order $order): void { ... }
+    // كل methods مرتبطة بـ Order domain
+}`,
+    smell: 'احذر من God Service — إذا تجاوزت الـ Service 200+ سطر أو 8+ methods، فكر في تقسيمها.'
+  },
+  result_formrequest: {
+    type: 'result',
+    name: 'Form Request',
+    icon: '📋',
+    color: 'var(--green)',
+    desc: 'Form Request — الحل الأنظف للـ Validation في Laravel.',
+    why: `تفصل validation rules عن Controller، تتيح <code>authorize()</code> لـ policy checks، وتسهل مشاركة نفس الـ rules بين endpoints.`,
+    whyNot: `لو الـ validation بسيط جداً (حقل واحد)، <code>$request->validate()</code> في الـ controller قد تكفي.`,
+    alternatives: [
+      { name: 'Controller Validation', reason: 'للـ validation البسيط جداً' },
+      { name: 'Custom Validator', reason: 'لـ reusable validation rules معقدة' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐⭐', performance: '⭐⭐⭐⭐⭐',
+    example: `class StoreOrderRequest extends FormRequest {
+    public function authorize(): bool {
+        return $this->user()->can('create', Order::class);
+    }
+    public function rules(): array {
+        return [
+            'product_id' => 'required|exists:products,id',
+            'quantity' => 'required|integer|min:1',
+        ];
+    }
+}`,
+    smell: 'تجنب DB queries ثقيلة في rules() — تُنفَّذ لكل validation.'
+  },
+  result_policy: {
+    type: 'result',
+    name: 'Policy / Gate',
+    icon: '🛡️',
+    color: 'var(--purple)',
+    desc: 'Policy — مكان Authorization المثالي في Laravel.',
+    why: `Policies تجمع authorization logic الخاص بـ Model في مكان واحد. Gates للـ authorization غير المرتبط بـ Model محدد. كلاهما يتكامل مع Blade، Controllers، وForm Requests.`,
+    whyNot: `لو الـ authorization logic معقد جداً ويحتاج domain knowledge — ضعه في Service وانادِ من الـ Policy.`,
+    alternatives: [
+      { name: 'Gate', reason: 'للـ authorization البسيط غير المرتبط بـ Model' },
+      { name: 'Middleware', reason: 'للـ authorization على مستوى routes كاملة' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `class OrderPolicy {
+    public function view(User $user, Order $order): bool {
+        return $user->id === $order->user_id || $user->isAdmin();
+    }
+    public function cancel(User $user, Order $order): bool {
+        return $user->id === $order->user_id && $order->isPending();
+    }
+}`,
+    smell: null
+  },
+  result_middleware: {
+    type: 'result',
+    name: 'Middleware',
+    icon: '🔗',
+    color: 'var(--blue)',
+    desc: 'Middleware — لـ cross-cutting concerns على مستوى الطلب.',
+    why: `Middleware مثالي لـ: Authentication، Rate limiting، CORS، Logging، Request/Response modification. ينفذ قبل وبعد الـ controller.`,
+    whyNot: `لا تضع business logic أو DB queries ثقيلة في middleware. يُنفَّذ على كل طلب في الـ group.`,
+    alternatives: [
+      { name: 'Policy', reason: 'للـ authorization المرتبط بـ model معين' },
+      { name: 'Form Request authorize()', reason: 'للـ authorization في سياق form submission' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐',
+    example: `class EnsureUserIsSubscribed {
+    public function handle(Request $request, Closure $next): Response {
+        if (!$request->user()->isSubscribed()) {
+            return redirect('/subscribe');
+        }
+        return $next($request);
+    }
+}`,
+    smell: 'تجنب DB queries في Global middleware — يُنفَّذ على كل طلب حتى الـ assets.'
+  },
+  result_job: {
+    type: 'result',
+    name: 'Queue Job',
+    icon: '⚡',
+    color: 'var(--amber)',
+    desc: 'Queue Job — للمهام الثقيلة والـ async processing.',
+    why: `Jobs تعمل في workers منفصلة، خارج HTTP cycle. مثالية لـ: emails, notifications, report generation, image processing, API calls لجهات خارجية.`,
+    whyNot: `لو النتيجة مطلوبة فوراً للمستخدم — Job ليس مناسباً. استخدم synchronous execution.`,
+    alternatives: [
+      { name: 'Event/Listener', reason: 'لو الـ trigger هو event معين وليس مباشر' },
+      { name: 'Scheduled Task', reason: 'لو المهمة تتكرر في وقت محدد' },
+      { name: 'Action Class sync', reason: 'لو المهمة خفيفة ولا تحتاج تأخيراً' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐⭐⭐',
+    example: `class ProcessOrderPayment implements ShouldQueue {
+    use Dispatchable, Queueable, SerializesModels;
+
+    public function __construct(private Order $order) {}
+
+    public function handle(PaymentService $service): void {
+        $service->charge($this->order);
+    }
+
+    public function failed(Throwable $e): void {
+        // notify admin or retry logic
+    }
+}`,
+    smell: null
+  },
+  result_event: {
+    type: 'result',
+    name: 'Event / Listener',
+    icon: '📡',
+    color: 'var(--cyan)',
+    desc: 'Event/Listener — لـ decoupled reactions على الأحداث.',
+    why: `Event pattern يفصل الـ trigger عن الـ reaction. <code>OrderPlaced</code> event يمكن أن يستمع إليه: <code>SendOrderConfirmation</code>, <code>NotifyWarehouse</code>, <code>UpdateInventory</code> — كلها مستقلة.`,
+    whyNot: `لا تستخدم Events للـ sequential logic الذي يحتاج ترتيباً محدداً أو return value — استخدم Pipeline أو Actions.`,
+    alternatives: [
+      { name: 'Observer', reason: 'لو الـ event مرتبط بـ Eloquent model lifecycle' },
+      { name: 'Job', reason: 'لو الـ listener ثقيل ويجب أن يعمل في queue' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `// الـ Event
+class OrderPlaced {
+    public function __construct(public Order $order) {}
+}
+
+// Listener 1
+class SendOrderConfirmation {
+    public function handle(OrderPlaced $event): void {
+        Mail::to($event->order->user)->send(new OrderConfirmation($event->order));
+    }
+}`,
+    smell: null
+  },
+  result_observer: {
+    type: 'result',
+    name: 'Observer',
+    icon: '👁️',
+    color: 'var(--green)',
+    desc: 'Observer — لـ reactions تلقائية على Model lifecycle events.',
+    why: `Observer يراقب: <code>creating</code>, <code>created</code>, <code>updating</code>, <code>updated</code>, <code>deleting</code>, <code>deleted</code>, <code>restored</code>. يفصل هذا المنطق عن الـ Model نفسه.`,
+    whyNot: `تجنب وضع business logic ثقيل في Observer — يُنفَّذ في كل تغيير. واحذر من circular triggers.`,
+    alternatives: [
+      { name: 'Model Events (Boot)', reason: 'للـ events البسيطة مباشرة في الـ Model' },
+      { name: 'Event/Listener', reason: 'لو الـ logic يحتاج decoupling أكبر' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐',
+    example: `class OrderObserver {
+    public function created(Order $order): void {
+        Cache::forget("user:{$order->user_id}:orders");
+        event(new OrderPlaced($order));
+    }
+    public function deleted(Order $order): void {
+        Storage::delete($order->invoice_path);
+    }
+}`,
+    smell: 'تجنب DB queries ثقيلة في Observer created/updated — يُنفَّذ في كل save حتى الـ tests.'
+  },
+  result_model: {
+    type: 'result',
+    name: 'Model',
+    icon: '🗃️',
+    color: 'var(--green)',
+    desc: 'Model — للـ behavior المرتبط مباشرة بالـ data.',
+    why: `الـ Model مناسب لـ: Relationships، Scopes، Mutators/Casts، Accessors، Helper methods بسيطة. هذه تُعبّر عن طبيعة الـ data نفسها.`,
+    whyNot: `لا تضع business logic معقدة في الـ Model — يصبح God Model. HTTP logic أو Service calls لا مكان لها هنا.`,
+    alternatives: [
+      { name: 'Observer', reason: 'للـ side effects عند تغيير state' },
+      { name: 'Service Class', reason: 'للـ complex business operations' },
+      { name: 'Query Scope', reason: 'بالفعل جزء من الـ Model — محل صحيح' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐', performance: '⭐⭐⭐⭐⭐',
+    example: `class Order extends Model {
+    // Relationships
+    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+
+    // Scope
+    public function scopePending($q) { return $q->where('status', 'pending'); }
+
+    // Accessor
+    public function getFormattedTotalAttribute(): string {
+        return number_format($this->total / 100, 2) . ' USD';
+    }
+
+    // Simple helper
+    public function isPending(): bool { return $this->status === 'pending'; }
+}`,
+    smell: 'Model بـ 300+ سطر هو إشارة لـ God Model. افصل concerns في Observer, Service, أو Traits.'
+  },
+  result_resource: {
+    type: 'result',
+    name: 'API Resource',
+    icon: '📤',
+    color: 'var(--blue)',
+    desc: 'API Resource — لتنسيق API responses بشكل consistent.',
+    why: `Resources تتحكم في شكل JSON response، تخفي أعمدة DB الداخلية، تتيح conditional attributes، وتسهل API versioning.`,
+    whyNot: `لو الـ API response بسيط جداً وعمود واحد — <code>->only()</code> أو <code>->toArray()</code> قد تكفي.',`,
+    alternatives: [
+      { name: 'Resource Collection', reason: 'لـ paginated أو bulk responses' },
+      { name: 'DTO', reason: 'لو تحتاج typed transfer object بدل JSON مباشر' },
+    ],
+    complexity: 'low', maintainability: '⭐⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `class OrderResource extends JsonResource {
+    public function toArray(Request $request): array {
+        return [
+            'id' => $this->id,
+            'status' => $this->status,
+            'total' => $this->formatted_total,
+            'user' => UserResource::make($this->whenLoaded('user')),
+            'created_at' => $this->created_at->toISOString(),
+            // لا password, لا internal flags
+        ];
+    }
+}`,
+    smell: null
+  },
+  result_dto: {
+    type: 'result',
+    name: 'DTO (Data Transfer Object)',
+    icon: '📦',
+    color: 'var(--purple)',
+    desc: 'DTO — نقل بيانات typed وآمن بين الـ layers.',
+    why: `بدل تمرير arrays مجهولة بين layers، DTO يضمن structure محدد. IDE autocomplete، type safety، وتوثيق ضمني للـ data contract.`,
+    whyNot: `في تطبيقات صغيرة، DTOs قد تكون overkill. ابدأ بـ arrays وانتقل لـ DTOs حين يصبح الكود معقداً.`,
+    alternatives: [
+      { name: 'Value Object', reason: 'لو الـ DTO له immutability وequality logic' },
+      { name: 'PHP 8.2 readonly class', reason: 'الأبسط لـ immutable DTOs في PHP حديثة' },
+    ],
+    complexity: 'medium', maintainability: '⭐⭐⭐⭐⭐', performance: '⭐⭐⭐⭐',
+    example: `// PHP 8.2+ readonly class
+readonly class CreateOrderData {
+    public function __construct(
+        public int $userId,
+        public int $productId,
+        public int $quantity,
+        public string $address,
+    ) {}
+
+    public static function fromRequest(Request $request): self {
+        return new self(
+            userId: $request->user()->id,
+            productId: $request->integer('product_id'),
+            quantity: $request->integer('quantity'),
+            address: $request->string('address'),
+        );
+    }
+}`,
+    smell: null
+  }
+};
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let history = [];
+let currentNode = 'start';
+
+/* ═══════════════════════════════════════
+   RENDER
+═══════════════════════════════════════ */
+function render() {
+  const app = document.getElementById('app');
+  const node = TREE[currentNode];
+  if (!node) return;
+
+  // Progress
+  const progressPct = node.type === 'result' ? 100 : Math.min(95, history.length * 20);
+  const breadcrumbs = history.map((h, i) => {
+    const n = TREE[h];
+    return `<span class="crumb ${i === history.length-1 ? 'active' : ''}">${n?.question?.substring(0,18)||'...'}...</span>`;
+  }).join('');
+
+  const progressHTML = `
+    <div class="progress-track">
+      <div class="progress-label">
+        <span>التقدم في الأسئلة</span>
+        <span>${progressPct}%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" style="width:${progressPct}%"></div>
+      </div>
+      ${history.length > 0 ? `<div class="breadcrumb">${breadcrumbs}</div>` : ''}
+    </div>`;
+
+  if (node.type === 'result') {
+    renderResult(app, node, progressHTML);
+  } else {
+    renderQuestion(app, node, progressHTML);
+  }
+}
+
+function renderQuestion(app, node, progressHTML) {
+  const backBtn = history.length > 0
+    ? `<button class="back-btn" id="backBtn">← رجوع</button>` : '';
+
+  app.innerHTML = `
+    ${progressHTML}
+    ${backBtn}
+    <div class="question-card" role="region" aria-live="polite">
+      <span class="q-icon">${node.icon}</span>
+      <div class="q-text">${node.question}</div>
+      <div class="q-hint">${node.hint}</div>
+      <div class="q-options" role="list">
+        ${node.options.map((opt, i) => `
+          <button class="q-option" data-next="${opt.next}" role="listitem">
+            <span class="opt-icon">${opt.icon}</span>
+            <span class="opt-text">
+              ${opt.text}
+              <span class="opt-hint">${opt.hint}</span>
+            </span>
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('backBtn')?.addEventListener('click', goBack);
+
+  app.querySelectorAll('.q-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      history.push(currentNode);
+      currentNode = btn.dataset.next;
+      render();
+      document.getElementById('app').scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+}
+
+function renderResult(app, node, progressHTML) {
+  const complexTag = `tag-complexity-${node.complexity}`;
+  const complexLabel = { low: '🟢 تعقيد منخفض', medium: '🟡 تعقيد متوسط', high: '🔴 تعقيد عالٍ' }[node.complexity];
+
+  const altsHTML = node.alternatives.map(a => `
+    <div class="alt-item">
+      <span class="alt-name">${a.name}</span>
+      <span>${a.reason}</span>
+    </div>`).join('');
+
+  const smellHTML = node.smell ? `
+    <div class="result-section">
+      <h3>⚠️ تحذير المعمار</h3>
+      <div class="smell-warn"><span>🔥</span><span>${node.smell}</span></div>
+    </div>` : '';
+
+  app.innerHTML = `
+    ${progressHTML}
+    <div class="result-card" role="region" aria-live="polite">
+      <div class="result-hero">
+        <div class="result-label">التوصية</div>
+        <div style="font-size:32px; margin-bottom:8px">${node.icon}</div>
+        <div class="result-name" style="color:${node.color}">${node.name}</div>
+        <div class="result-desc">${node.desc}</div>
+        <div class="result-tags-row">
+          <span class="result-tag ${complexTag}">${complexLabel}</span>
+          <span class="result-tag" style="background:rgba(56,189,248,0.1);color:var(--blue);border:1px solid rgba(56,189,248,0.2);">صيانة ${node.maintainability}</span>
+          <span class="result-tag" style="background:rgba(34,197,94,0.1);color:var(--green);border:1px solid rgba(34,197,94,0.2);">أداء ${node.performance}</span>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="result-section">
+          <h3>✅ لماذا هذا الاختيار؟</h3>
+          <div class="result-box">${node.why}</div>
+        </div>
+        <div class="result-section">
+          <h3>⚠️ متى لا تستخدمه؟</h3>
+          <div class="result-box">${node.whyNot}</div>
+        </div>
+        <div class="result-section">
+          <h3>💡 مثال كود</h3>
+          <div style="background:rgba(0,0,0,0.4);border-radius:var(--radius-sm);overflow:hidden;">
+            <pre style="padding:12px;font-family:var(--mono);font-size:11px;color:#7dd3fc;overflow-x:auto;direction:ltr;text-align:left;line-height:1.6;">${escapeHtml(node.example)}</pre>
+          </div>
+        </div>
+        <div class="result-section">
+          <h3>🔀 بدائل تستحق النظر</h3>
+          <div class="alt-list">${altsHTML}</div>
+        </div>
+        ${smellHTML}
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+          <button class="reset-btn" id="resetBtn">🔄 ابدأ من جديد</button>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('resetBtn').addEventListener('click', reset);
+}
+
+function goBack() {
+  if (history.length > 0) {
+    currentNode = history.pop();
+    render();
+  }
+}
+
+function reset() {
+  history = [];
+  currentNode = 'start';
+  render();
+  document.getElementById('app').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* NAV */
+const menuBtn = document.getElementById('menuBtn');
+const drawer = document.getElementById('seriesDrawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+    drawer.classList.remove('open'); menuBtn.setAttribute('aria-expanded','false');
+  }
+});
+
+render();
+</script>
+</body>
+</html>

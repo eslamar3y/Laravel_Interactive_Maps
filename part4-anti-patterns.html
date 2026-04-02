@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>متحف الأخطاء المعمارية | الخرائط التفاعلية</title>
+<meta name="description" content="معرض تفاعلي لأشهر الأخطاء المعمارية في Laravel — لكل خطأ قصة، سبب، وطريق للخروج."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#06090f;--bg-s:#0c1220;--bg-card:#101b2e;--bg-raised:#162035;--bg-hover:#1c2a42;
+  --red:#ff2d20;--red-dim:rgba(255,45,32,0.15);--red-glow:rgba(255,45,32,0.25);
+  --blue:#38bdf8;--blue-dim:rgba(56,189,248,0.1);
+  --green:#22c55e;--green-dim:rgba(34,197,94,0.12);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.12);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.1);
+  --danger:#ef4444;--danger-dim:rgba(239,68,68,0.12);
+  --text:#e2e8f0;--text-2:#94a3b8;--text-3:#4b6380;
+  --border:rgba(56,189,248,0.1);--border-h:rgba(56,189,248,0.28);
+  --radius:12px;--radius-sm:8px;
+  --mono:'IBM Plex Mono',monospace;--arabic:'Tajawal',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:16px;scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--arabic);line-height:1.7;overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(239,68,68,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(239,68,68,0.025) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;z-index:100;background:rgba(6,9,15,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 16px;height:56px;display:flex;align-items:center;justify-content:space-between;}
+.nav-brand{display:flex;align-items:center;gap:8px;text-decoration:none;}
+.nav-logo{width:28px;height:28px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:#fff;}
+.nav-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.2;}
+.nav-title span{display:block;font-size:10px;font-weight:400;color:var(--text-2);}
+.nav-menu-btn{background:none;border:none;cursor:pointer;color:var(--text-2);padding:6px;display:flex;flex-direction:column;gap:4px;}
+.nav-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;}
+.series-drawer{position:fixed;top:56px;left:0;right:0;background:var(--bg-s);border-bottom:1px solid var(--border);z-index:99;transform:translateY(-110%);transition:transform 0.3s ease;padding:16px;}
+.series-drawer.open{transform:translateY(0);}
+.series-label{font-size:10px;font-weight:600;color:var(--text-3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.series-links{display:flex;flex-direction:column;gap:6px;}
+.series-link{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:13px;transition:0.2s;border:1px solid transparent;}
+.series-link:hover{background:var(--bg-hover);color:var(--text);}
+.series-link.active{background:var(--red-dim);border-color:var(--red-glow);color:var(--red);}
+.series-link .part-num{font-family:var(--mono);font-size:10px;background:var(--bg-raised);padding:2px 6px;border-radius:4px;}
+
+/* ── HERO ── */
+.hero{position:relative;z-index:1;padding:36px 16px 20px;text-align:center;}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--danger-dim);border:1px solid rgba(239,68,68,0.3);color:var(--danger);font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:14px;font-family:var(--mono);}
+.hero h1{font-size:clamp(20px,6.5vw,34px);font-weight:800;line-height:1.3;margin-bottom:10px;}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--danger),var(--amber));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero p{color:var(--text-2);font-size:14px;max-width:460px;margin:0 auto;}
+
+/* ── FILTER + STATS ── */
+.top-bar{position:relative;z-index:1;padding:16px 14px 0;max-width:700px;margin:0 auto;}
+.filter-scroll{overflow-x:auto;scrollbar-width:none;margin-bottom:12px;}
+.filter-scroll::-webkit-scrollbar{display:none;}
+.filter-tabs{display:flex;gap:6px;width:max-content;}
+.filter-btn{padding:7px 14px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-2);font-size:12px;font-weight:500;cursor:pointer;font-family:var(--arabic);transition:0.2s;white-space:nowrap;}
+.filter-btn:hover{border-color:var(--border-h);color:var(--text);}
+.filter-btn.active{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:700;}
+.stats-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
+.stats-row::-webkit-scrollbar{display:none;}
+.stat-chip{flex-shrink:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 14px;text-align:center;min-width:64px;}
+.stat-chip .sv{font-family:var(--mono);font-size:18px;font-weight:700;display:block;line-height:1;}
+.stat-chip .sl{font-size:10px;color:var(--text-3);margin-top:3px;display:block;}
+.sv-critical{color:var(--danger);}
+.sv-high{color:var(--amber);}
+.sv-medium{color:var(--blue);}
+.sv-total{color:var(--text);}
+
+/* ── CONTAINER ── */
+.container{position:relative;z-index:1;padding:16px 14px 80px;max-width:700px;margin:0 auto;}
+
+/* ── GALLERY ── */
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:380px){.gallery{grid-template-columns:1fr;}}
+
+/* ── EXHIBIT CARD ── */
+.exhibit{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  cursor:pointer;overflow:hidden;text-align:center;padding:14px 10px 12px;
+  opacity:0;transform:scale(0.94) translateY(8px);
+  transition:opacity 0.35s ease,transform 0.35s ease,border-color 0.2s,box-shadow 0.2s;
+}
+.exhibit.visible{opacity:1;transform:scale(1) translateY(0);}
+.exhibit:hover{transform:translateY(-3px) scale(1.01);border-color:var(--border-h);box-shadow:0 6px 24px rgba(0,0,0,0.35);}
+.ex-emoji{font-size:30px;margin-bottom:6px;display:block;}
+.ex-num{font-family:var(--mono);font-size:9px;color:var(--text-3);margin-bottom:3px;}
+.ex-name{font-size:12px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:6px;}
+.sev-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:0.3px;}
+.sev-critical{background:var(--danger-dim);color:var(--danger);border:1px solid rgba(239,68,68,0.25);}
+.sev-high{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,158,11,0.25);}
+.sev-medium{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(56,189,248,0.25);}
+.ex-meta{margin-top:6px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap;}
+.ex-tag{font-size:9px;padding:1px 6px;border-radius:99px;background:var(--bg-raised);color:var(--text-3);}
+.ex-team{font-size:9px;color:var(--text-3);margin-top:4px;}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(6,9,15,0.88);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.25s;backdrop-filter:blur(6px);}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--bg-s);border:1px solid rgba(56,189,248,0.12);border-radius:20px 20px 0 0;width:100%;max-width:700px;max-height:90vh;overflow-y:auto;transform:translateY(40px);transition:transform 0.3s ease;}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;background:var(--text-3);border-radius:99px;margin:12px auto 0;}
+.modal-body{padding:16px 16px 40px;}
+
+.modal-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.modal-emoji{font-size:38px;line-height:1;flex-shrink:0;}
+.modal-head-info{}
+.modal-name{font-size:18px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.modal-badges{display:flex;flex-wrap:wrap;gap:5px;}
+
+.msec{margin-bottom:14px;}
+.msec-title{font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:7px;display:flex;align-items:center;gap:5px;}
+.mbox{background:var(--bg-raised);border-radius:var(--radius-sm);padding:12px;font-size:13px;color:var(--text-2);line-height:1.75;}
+.mbox strong{color:var(--text);}
+
+.code-wrap{border-radius:var(--radius-sm);overflow:hidden;margin-bottom:7px;}
+.code-lbl{padding:7px 10px;font-size:10px;font-weight:700;font-family:var(--arabic);display:flex;align-items:center;gap:5px;}
+.lbl-bad{background:var(--danger-dim);color:var(--danger);}
+.lbl-good{background:var(--green-dim);color:var(--green);}
+.code-pre{background:rgba(0,0,0,0.45);padding:12px;font-family:var(--mono);font-size:11px;color:#7dd3fc;direction:ltr;text-align:left;overflow-x:auto;white-space:pre;line-height:1.65;}
+
+.ok-block{background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.18);border-radius:var(--radius-sm);padding:11px 13px;font-size:12px;color:#4ade80;line-height:1.65;}
+
+.close-modal-btn{display:block;width:100%;margin-top:18px;padding:13px;background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-2);font-size:14px;font-weight:600;cursor:pointer;font-family:var(--arabic);transition:0.2s;text-align:center;}
+.close-modal-btn:hover{border-color:var(--border-h);color:var(--text);}
+
+/* ── PAGE NAV + FOOTER ── */
+.page-nav{display:flex;justify-content:space-between;align-items:center;padding:16px 0;}
+.page-nav-btn{display:flex;align-items:center;gap:6px;padding:9px 14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-2);font-size:12px;text-decoration:none;transition:0.2s;}
+.page-nav-btn:hover{border-color:var(--border-h);color:var(--text);}
+.page-counter{font-family:var(--mono);font-size:11px;color:var(--text-3);}
+.series-footer{position:relative;z-index:1;background:var(--bg-s);border-top:1px solid var(--border);padding:28px 16px;text-align:center;}
+.footer-brand{font-size:16px;font-weight:800;color:var(--red);margin-bottom:4px;}
+.footer-sub{font-size:12px;color:var(--text-3);margin-bottom:20px;}
+.footer-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:500px;margin:0 auto 20px;}
+.footer-link{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);text-decoration:none;color:var(--text-2);font-size:12px;transition:0.2s;}
+.footer-link:hover{border-color:var(--border-h);color:var(--text);}
+.footer-link.active{border-color:rgba(239,68,68,0.35);color:var(--danger);}
+.footer-link .fn{font-family:var(--mono);font-size:9px;color:var(--text-3);display:block;}
+.footer-credit{font-size:11px;color:var(--text-3);}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" role="navigation">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">LM</div>
+    <div class="nav-title">الخرائط التفاعلية<span>Laravel Interactive Maps</span></div>
+  </a>
+  <button class="nav-menu-btn" id="menuBtn" aria-label="القائمة" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="series-drawer" id="seriesDrawer" role="menu">
+  <div class="series-label">السلسلة التعليمية</div>
+  <div class="series-links">
+    <a href="part1-request-lifecycle.html" class="series-link"><span class="part-num">01</span> دورة حياة الطلب</a>
+    <a href="part2-eloquent-cost.html" class="series-link"><span class="part-num">02</span> ملعب تكلفة Eloquent</a>
+    <a href="part3-architecture-helper.html" class="series-link"><span class="part-num">03</span> مساعد قرارات المعمارية</a>
+    <a href="part4-anti-patterns.html" class="series-link active"><span class="part-num">04</span> متحف الأخطاء المعمارية</a>
+    <a href="part5-performance-audit.html" class="series-link"><span class="part-num">05</span> تدقيق الأداء</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero" role="banner">
+  <div class="hero-badge">🚫 الجزء الرابع من ٥</div>
+  <h1>متحف الأخطاء<br/><em>المعمارية</em></h1>
+  <p>اضغط على أي معروضة لتفاصيلها — ما هو الخطأ، لماذا يحدث، وكيف تتجنبه.</p>
+</header>
+
+<!-- FILTER + STATS -->
+<div class="top-bar">
+  <div class="filter-scroll">
+    <div class="filter-tabs" id="filterTabs"></div>
+  </div>
+  <div class="stats-row" id="statsRow"></div>
+</div>
+
+<!-- GALLERY -->
+<main class="container" role="main">
+  <div class="gallery" id="gallery" role="list" aria-label="معرض الأخطاء المعمارية"></div>
+  <nav class="page-nav">
+    <a href="part3-architecture-helper.html" class="page-nav-btn">← السابق</a>
+    <span class="page-counter">٤ / ٥</span>
+    <a href="part5-performance-audit.html" class="page-nav-btn">التالي →</a>
+  </nav>
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-label="تفاصيل الخطأ">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="series-footer" role="contentinfo">
+  <div class="footer-brand">🗺️ الخرائط التفاعلية</div>
+  <p class="footer-sub">تجارب تعليمية تفاعلية لمطوري Laravel</p>
+  <nav class="footer-nav">
+    <a href="part1-request-lifecycle.html" class="footer-link"><span><span class="fn">01</span>دورة حياة الطلب</span></a>
+    <a href="part2-eloquent-cost.html" class="footer-link"><span><span class="fn">02</span>ملعب Eloquent</span></a>
+    <a href="part3-architecture-helper.html" class="footer-link"><span><span class="fn">03</span>مساعد المعمارية</span></a>
+    <a href="part4-anti-patterns.html" class="footer-link active"><span><span class="fn">04</span>متحف الأخطاء</span></a>
+    <a href="part5-performance-audit.html" class="footer-link"><span><span class="fn">05</span>تدقيق الأداء</span></a>
+  </nav>
+  <p class="footer-credit">صُنع لمطوري Laravel المهتمين بالمعمارية والأداء والكود النظيف.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════
+   DATA
+═══════════════════════════════════ */
+const AP = [
+  {
+    id:'fat-controller', cat:'معمارية', sev:'critical', emoji:'🐘',
+    name:'Fat Controller',
+    perf:'متوسط', maint:'حرج', team:'شائع في الفرق السريعة',
+    what:'الـ Controller يتحول لمستودع كل شيء: queries مباشرة، business logic، sending emails، file uploads، validation — سطر وراء سطر حتى 500+ سطر.',
+    why:'ضغط التسليم يدفع المطور لـ "هنا أضع كل شيء وبعدين نرتب". البعدين لا يأتي أبداً.',
+    hurts:'صعب القراءة والاختبار والصيانة. أي تغيير يخاطر بكسر شيء آخر. يستحيل إعادة استخدام المنطق في Jobs أو Commands.',
+    bad:`// ❌ كل شيء في method واحدة — 200+ سطر
+public function store(Request $request)
+{
+    $request->validate([...]);
+    $user = auth()->user();
+    $order = Order::create([...]);
+    $order->items()->createMany($request->items);
+    // حساب discount
+    // حساب shipping
+    DB::table('analytics')->insert([...]);
+    Mail::to($user)->send(new OrderConfirmation($order));
+    Cache::forget('orders:user:'.$user->id);
+    return response()->json($order);
+}`,
+    good:`// ✅ Controller يُنسّق فقط — 5 أسطر
+public function store(
+    StoreOrderRequest $request,
+    CreateOrder $action
+): JsonResponse {
+    $order = $action->execute(
+        $request->validated(),
+        auth()->user()
+    );
+    return OrderResource::make($order);
+}
+// كل المنطق في CreateOrder Action`,
+    ok:'في prototyping أو controllers بسيطة جداً لن تكبر. لكن ضع حداً: لو تجاوز 50 سطراً — وقت الـ refactoring.'
+  },
+  {
+    id:'n1', cat:'أداء', sev:'critical', emoji:'💣',
+    name:'N+1 Query Problem',
+    perf:'حرج', maint:'متوسط', team:'الأكثر شيوعاً على الإطلاق',
+    what:'تحميل collection من DB ثم الوصول لـ relationship داخل loop — ينتج query لكل record. 100 مستخدم = 101 query.',
+    why:'Eloquent يجعل الوصول للـ relationships سهلاً جداً حتى المطور لا يدرك أنه ينفّذ query في كل iteration.',
+    hurts:'يتباطأ التطبيق بشكل يتناسب طردياً مع البيانات. في production مع آلاف الـ records — تكارثي.',
+    bad:`// ❌ N+1 — 101 query لـ 100 post
+$posts = Post::all(); // query 1
+
+foreach ($posts as $post) {
+    // query إضافية لكل post 💀
+    echo $post->user->name;
+    echo $post->comments->count();
+}`,
+    good:`// ✅ Eager Loading — 3 queries فقط
+$posts = Post::with(['user', 'comments'])->get();
+
+foreach ($posts as $post) {
+    echo $post->user->name;    // محمّل مسبقاً ✅
+    echo $post->comments->count(); // محمّل مسبقاً ✅
+}
+
+// 💡 اكتشاف N+1 في development:
+Model::preventLazyLoading(!app()->isProduction());`,
+    ok:'Lazy loading مقبول في حالات single-model view حيث تعرف أن relationship واحدة فقط ستُستخدم.'
+  },
+  {
+    id:'blade-logic', cat:'معمارية', sev:'high', emoji:'🔪',
+    name:'Business Logic في Blade',
+    perf:'منخفض', maint:'حرج', team:'شائع مع المبتدئين',
+    what:'كتابة DB queries مباشرة في Blade templates، أو وضع منطق معقد داخل الـ views بدلاً من الـ Controller.',
+    why:'سهولة كتابة PHP في Blade تغري المطور بـ "لحظة، سأجلب البيانات هنا مباشرة".',
+    hurts:'يكسر MVC pattern كلياً. الـ view لا يمكن اختباره. الكود يتكرر في كل view يحتاج نفس البيانات.',
+    bad:`{{-- ❌ Query مباشرة في Blade --}}
+@foreach(
+  \App\Models\Order::where('status','pending')
+    ->with('user')
+    ->orderBy('created_at','desc')
+    ->limit(10)->get()
+  as $order)
+  <tr>
+    <td>{{ $order->user->name }}</td>
+    @if($order->total > 1000 && $order->user->isPremium())
+      <td class="vip">VIP</td>
+    @endif
+  </tr>
+@endforeach`,
+    good:`{{-- ✅ View يعرض فقط —البيانات من Controller --}}
+@foreach($pendingOrders as $order)
+  <tr>
+    <td>{{ $order->user->name }}</td>
+    @if($order->is_vip)
+      <td class="vip">VIP</td>
+    @endif
+  </tr>
+@endforeach
+
+{{-- في الـ Controller: --}}
+{{-- $pendingOrders = $this->orders->getPending(); --}}`,
+    ok:'منطق عرض بسيط مثل date formatting أو string truncation مقبول في Blade تماماً.'
+  },
+  {
+    id:'god-service', cat:'معمارية', sev:'high', emoji:'🌩️',
+    name:'God Service Class',
+    perf:'منخفض', maint:'حرج', team:'ينمو بهدوء مع الوقت',
+    what:'Service class تبدأ صغيرة وتكبر لـ 1000+ سطر مع 30+ method. كل شيء يخص الـ domain يُضاف هنا.',
+    why:'كل Service تبدأ صغيرة. بدون discipline وrefactoring منتظم، تصبح god class.',
+    hurts:'صعبة الاختبار، يصعب فهم المسؤوليات، كل تغيير يخاطر بتأثير غير متوقع في method أخرى.',
+    bad:`class OrderService {
+    // 30+ method في class واحدة!
+    public function create() { ... }
+    public function update() { ... }
+    public function cancel() { ... }
+    public function refund() { ... }
+    public function generateInvoice() { ... }
+    public function sendNotification() { ... }
+    public function updateInventory() { ... }
+    public function calculateShipping() { ... }
+    public function applyDiscount() { ... }
+    // ... 20 method أخرى 😱
+}`,
+    good:`// ✅ افصل حسب المسؤولية
+class OrderService { }       // CRUD الأساسي
+class OrderRefundService { } // refund, partial refund
+class InvoiceService { }     // generate, send, download
+class ShippingCalculator { } // calculate, estimate
+class DiscountService { }    // apply, validate, remove
+
+// أو: Action Classes — عملية = class منفصلة
+class CreateOrder { }
+class CancelOrder { }
+class RefundOrder { }`,
+    ok:'Service بـ 5-8 methods مرتبطة بـ domain واحد هو بالضبط ما تريده — لا تُقسّم أكثر مما يلزم.'
+  },
+  {
+    id:'query-loop', cat:'أداء', sev:'critical', emoji:'🔁',
+    name:'Query داخل Loop',
+    perf:'حرج', maint:'متوسط', team:'خطأ تحت ضغط الوقت',
+    what:'تنفيذ DB query داخل foreach loop — سواء صراحةً أو عبر Eloquent lazy loading. الأخطر هو الصورة الخفية.',
+    why:'المطور يرى loop عادياً ولا يدرك أن كل iteration تفتح connection للـ DB.',
+    hurts:'في production مع آلاف الـ records — التطبيق يتوقف فعلياً. Database connections pool يمتلئ.',
+    bad:`// ❌ query صريح في كل iteration
+foreach ($userIds as $id) {
+    $user = User::find($id); // query لكل ID 💀
+    sendWelcomeEmail($user);
+}
+
+// ❌ أو lazy loading خفي — نفس المشكلة
+$orders = Order::all();
+foreach ($orders as $order) {
+    echo $order->user->email; // N+1 خفي!
+}`,
+    good:`// ✅ جلب كل شيء مرة واحدة
+$users = User::whereIn('id', $userIds)->get();
+$users->each(fn($u) => sendWelcomeEmail($u));
+
+// ✅ Eager loading يحل الـ N+1 الخفي
+$orders = Order::with('user')->get();
+foreach ($orders as $order) {
+    echo $order->user->email; // لا queries إضافية
+}`,
+    ok:'لو الـ loop على بيانات صغيرة جداً (< 5 items) ولن تكبر أبداً — قد يكون مقبولاً.'
+  },
+  {
+    id:'misused-repo', cat:'معمارية', sev:'medium', emoji:'📚',
+    name:'Repository Pattern الخاطئ',
+    perf:'منخفض', maint:'عالٍ', team:'Over-engineering شائع',
+    what:'إضافة Repository pattern في Laravel بدون حاجة حقيقية — يُنشئ abstraction layer يُعيد تكرار Eloquent API بدون فائدة.',
+    why:'Repository pattern مفيد في سياقات محددة، لكن كثيرون يُضيفونه "لأن الـ clean architecture كذا".',
+    hurts:'كود إضافي للصيانة، interfaces فارغة تُعيد نفس الكود، تعقيد زائد بدون فائدة فعلية.',
+    bad:`// ❌ Repository = Wrapper فارغ لـ Eloquent
+interface UserRepositoryInterface {
+    public function all(): Collection;
+    public function find(int $id): ?User;
+    public function create(array $data): User;
+}
+
+class EloquentUserRepository implements UserRepositoryInterface {
+    public function all(): Collection {
+        return User::all(); // wrapper فقط! لا قيمة مضافة
+    }
+    public function find(int $id): ?User {
+        return User::find($id); // نفس الشيء
+    }
+}`,
+    good:`// ✅ في معظم Laravel apps: Eloquent مباشرة
+$users = User::active()->verified()->get();
+
+// ✅ مع Query Scopes للتنظيم
+class User extends Model {
+    public function scopeActive($q) { ... }
+    public function scopeVerified($q) { ... }
+}
+
+// ✅ Repository يستحق حين:
+// - تحتاج تبديل data source (DB → API → Cache)
+// - اختبارات بـ in-memory fake implementation
+// - تطبيق DDD معقد بـ bounded contexts`,
+    ok:'Repository مفيد في تطبيقات DDD معقدة أو حين تحتاج abstraction حقيقي عن data source.'
+  },
+  {
+    id:'sync-heavy', cat:'أداء', sev:'critical', emoji:'⏳',
+    name:'عمل ثقيل في Request Cycle',
+    perf:'حرج', maint:'منخفض', team:'يُقتل به UX',
+    what:'تنفيذ عمليات ثقيلة synchronous أثناء HTTP request: emails، PDF generation، image processing، API calls خارجية.',
+    why:'الأسهل هو فعل كل شيء في نفس الطلب. لكن المستخدم لا يجب أن ينتظر PDF يُولَّد لـ 5 ثوانٍ.',
+    hurts:'Response time يرتفع، Timeout errors، تجربة مستخدم سيئة، PHP worker محتجز طول مدة العملية.',
+    bad:`// ❌ كل شيء synchronous — المستخدم ينتظر 6+ ثواني
+public function placeOrder(StoreOrderRequest $request)
+{
+    $order = Order::create($request->validated());
+
+    // كل هذه تُبطئ الـ response 💀
+    Mail::send(new OrderConfirmation($order)); // 2s
+    $this->invoice->generate($order);         // 3s
+    $this->warehouse->notify($order);         // 1s
+
+    return response()->json(['ok' => true]);
+    // Response يصل بعد ~6 ثواني!
+}`,
+    good:`// ✅ Queue — response فوري للمستخدم
+public function placeOrder(StoreOrderRequest $request)
+{
+    $order = Order::create($request->validated());
+
+    // كل العمل الثقيل في queue workers
+    SendOrderConfirmation::dispatch($order);
+    GenerateInvoice::dispatch($order);
+    NotifyWarehouse::dispatch($order);
+
+    return response()->json(['ok' => true]);
+    // Response يصل في < 100ms ✅
+}`,
+    ok:'عمليات سريعة جداً (< 100ms) مثل cache invalidation أو simple DB flag update مقبولة synchronous.'
+  },
+  {
+    id:'massive-provider', cat:'معمارية', sev:'high', emoji:'📝',
+    name:'AppServiceProvider الضخم',
+    perf:'متوسط', maint:'عالٍ', team:'تراكم تدريجي',
+    what:'كل شيء يُسجَّل في AppServiceProvider حتى يصبح 400+ سطر: bindings, macros, observers, validators, blade directives.',
+    why:'AppServiceProvider هو أول مكان يفكر فيه المطور. مع الوقت يتراكم.',
+    hurts:'يُحمَّل كاملاً في كل طلب. يخلط concerns مختلفة. كل تغيير يتطلب البحث في ملف ضخم.',
+    bad:`class AppServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        // Observers
+        Order::observe(OrderObserver::class);
+        User::observe(UserObserver::class);
+        Product::observe(ProductObserver::class);
+
+        // Macros
+        Response::macro('success', fn($d) => ...);
+        Builder::macro('whereLike', fn(...) => ...);
+
+        // Validators
+        Validator::extend('phone', ...);
+        Validator::extend('national_id', ...);
+
+        // Blade directives
+        Blade::directive('money', fn($e) => ...);
+        // ... 150 سطر أخرى 😱
+    }
+}`,
+    good:`// ✅ افصل في Providers متخصصة
+// app/Providers/ObserverServiceProvider.php
+class ObserverServiceProvider extends ServiceProvider {
+    public function boot(): void {
+        Order::observe(OrderObserver::class);
+        User::observe(UserObserver::class);
+    }
+}
+
+// app/Providers/MacroServiceProvider.php
+class MacroServiceProvider extends ServiceProvider { ... }
+
+// app/Providers/ValidationServiceProvider.php
+class ValidationServiceProvider extends ServiceProvider { ... }
+
+// ثم سجّلها في bootstrap/app.php`,
+    ok:'AppServiceProvider مناسب لـ bootstrapping صغير — بضع bindings ومacro أو اثنين. لا مشكلة.'
+  },
+  {
+    id:'validation-in-controller', cat:'معمارية', sev:'high', emoji:'🚪',
+    name:'Validation مباشرة في Controller',
+    perf:'منخفض', maint:'عالٍ', team:'ينتشر بسرعة',
+    what:'كتابة validation rules مباشرة في كل controller method بدون Form Request — يتكرر الكود في كل endpoint.',
+    why:'$request->validate() سهل وسريع. ولكن حين تتكرر في 20 method — تصبح مشكلة.',
+    hurts:'تكرار rules في كل مكان. أي تغيير يتطلب تعديل كل النسخ. صعوبة اختبار الـ validation بشكل مستقل.',
+    bad:`// ❌ نفس الـ rules تتكرر في كل method
+public function store(Request $request)
+{
+    $data = $request->validate([
+        'name'  => 'required|string|max:255',
+        'email' => 'required|email|unique:users',
+        'phone' => 'required|regex:/^[0-9]{11}$/',
+    ]);
+    // ...
+}
+
+public function update(Request $request, User $user)
+{
+    $data = $request->validate([
+        // نفس الـ rules تتكرر هنا 🔁
+        'name'  => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email,'.$user->id,
+    ]);
+}`,
+    good:`// ✅ Form Request — rules في مكان واحد
+class StoreUserRequest extends FormRequest {
+    public function authorize(): bool {
+        return true;
+    }
+    public function rules(): array {
+        return [
+            'name'  => 'required|string|max:255',
+            'email' => ['required','email',
+                Rule::unique('users')->ignore($this->user)],
+            'phone' => ['required', new EgyptianPhoneRule],
+        ];
+    }
+}
+
+// Controllers نظيفة
+public function store(StoreUserRequest $request) { ... }
+public function update(StoreUserRequest $request, User $user) { ... }`,
+    ok:'$request->validate() مقبول لـ endpoints بسيطة جداً أو prototypes سريعة. الحد هو حين تتكرر أو تكبر.'
+  },
+  {
+    id:'facades-overuse', cat:'معمارية', sev:'medium', emoji:'🎭',
+    name:'الإفراط في استخدام Facades',
+    perf:'منخفض', maint:'متوسط', team:'أسلوب كود شخصي',
+    what:'الاعتماد على Facades داخل Service classes بدلاً من Dependency Injection — يخفي التبعيات ويصعّب الاختبار.',
+    why:'Facades مريحة جداً: Cache::get() أسهل ظاهرياً من حقن CacheInterface.',
+    hurts:'التبعيات غير مرئية في constructor. الاختبار يحتاج facade mocking. الكود أصعب كـ unit.',
+    bad:`class OrderService
+{
+    public function create(array $data): Order
+    {
+        // ❌ تبعيات خفية — لا ترى من الـ constructor
+        $user = Auth::user();
+        $order = DB::transaction(function () use ($data) {
+            return Order::create($data);
+        });
+        Cache::forget('orders:'.$user->id);
+        Event::dispatch(new OrderCreated($order));
+        Log::info('Order created', ['id' => $order->id]);
+        return $order;
+    }
+}`,
+    good:`class OrderService
+{
+    // ✅ تبعيات واضحة — سهل الـ mocking في tests
+    public function __construct(
+        private DatabaseManager $db,
+        private CacheRepository $cache,
+        private Dispatcher $events,
+        private LoggerInterface $logger,
+    ) {}
+
+    public function create(int $userId, array $data): Order
+    {
+        $order = $this->db->transaction(
+            fn() => Order::create($data)
+        );
+        $this->cache->forget("orders:{$userId}");
+        $this->events->dispatch(new OrderCreated($order));
+        return $order;
+    }
+}`,
+    ok:'Facades مقبولة تماماً في: routes, config, blade, وglobal helpers. الإشكالية في Services والـ classes فقط.'
+  },
+  {
+    id:'god-model', cat:'معمارية', sev:'high', emoji:'🗿',
+    name:'God Model',
+    perf:'منخفض', maint:'حرج', team:'يكبر ببطء وبهدوء',
+    what:'Eloquent Model يصبح مسؤولاً عن كل شيء: relationships, scopes, business methods, sending emails, file uploads. 1000+ سطر.',
+    why:'"المنطق متعلق بـ User، إذن أضعه في User model." هذا صحيح للـ scopes والـ relationships — لكن ليس للـ business logic.',
+    hurts:'يخلط data layer مع business layer. كل مكان في التطبيق يعتمد على الـ Model — تغيير صغير يؤثر في كل مكان.',
+    bad:`class User extends Model
+{
+    // Relationships ✅ مناسب
+    public function orders() { ... }
+
+    // Scopes ✅ مناسب
+    public function scopeActive($q) { ... }
+
+    // ❌ Business Logic لا مكان له هنا
+    public function placeOrder(array $data) { ... }
+    public function sendWelcomeEmail() { ... }
+    public function generateMonthlyReport() { ... }
+    public function processSubscription() { ... }
+    public function calculateLoyaltyPoints() { ... }
+    // ... 20 method أخرى 😱
+}`,
+    good:`// ✅ Model للـ data concerns فقط
+class User extends Model
+{
+    // Relationships, Scopes, Casts, Accessors ✅
+    public function orders(): HasMany { ... }
+    public function scopeActive($q) { ... }
+    public function getFullNameAttribute(): string { ... }
+    public function isAdmin(): bool { ... }
+}
+
+// Business logic في مكانها الصحيح:
+class PlaceOrder { }           // Action Class
+class SendWelcomeEmail { }     // Action أو Listener
+class UserReportService { }    // Service Class`,
+    ok:'Helper methods بسيطة مثل isAdmin(), fullName(), formattedDate() مناسبة تماماً في الـ Model.'
+  },
+  {
+    id:'unclear-domain', cat:'معمارية', sev:'medium', emoji:'🌫️',
+    name:'حدود Domain غير واضحة',
+    perf:'منخفض', maint:'حرج', team:'مشكلة على المدى البعيد',
+    what:'تطبيق كبير بدون module boundaries واضحة — كل شيء في نفس الـ folder. Services تستدعي بعضها بشكل دائري.',
+    why:'في البداية التطبيق صغير وواضح. مع النمو تتشابك التبعيات.',
+    hurts:'Circular dependencies، تعديل في domain يكسر domain آخر، استحالة اختبار module بمعزل.',
+    bad:`// ❌ Circular Dependencies
+// UserService → calls → OrderService
+// OrderService → calls → PaymentService
+// PaymentService → calls → UserService 💀
+
+// app/Services/ ← 50 service بدون grouping
+// app/Models/  ← 30 model بدون تنظيم
+// كل شيء يعرف كل شيء`,
+    good:`// ✅ تنظيم بـ Modules أو Domains
+// app/Modules/Orders/
+//   ├── Models/Order.php
+//   ├── Actions/CreateOrder.php
+//   ├── Events/OrderPlaced.php
+//   └── Http/Controllers/OrderController.php
+
+// app/Modules/Payments/
+//   ├── Services/PaymentService.php
+//   └── Events/PaymentProcessed.php
+
+// التواصل بين modules عبر Events فقط
+// لا direct coupling بين domains`,
+    ok:'في تطبيقات صغيرة (< 5 domains)، flat structure مقبول تماماً. التعقيد المعماري له تكلفة — لا تدفعها إلا حين تحتاجها.'
+  },
+];
+
+/* ═══════════════════════════════════
+   STATE + FILTER
+═══════════════════════════════════ */
+let activeFilter = 'الكل';
+const CATS = ['الكل','معمارية','أداء'];
+
+function renderStats() {
+  const c = {critical:0, high:0, medium:0};
+  AP.forEach(a => c[a.sev]++);
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-chip"><span class="sv sv-critical">${c.critical}</span><span class="sl">حرج</span></div>
+    <div class="stat-chip"><span class="sv sv-high">${c.high}</span><span class="sl">عالي</span></div>
+    <div class="stat-chip"><span class="sv sv-medium">${c.medium}</span><span class="sl">متوسط</span></div>
+    <div class="stat-chip"><span class="sv sv-total">${AP.length}</span><span class="sl">إجمالي</span></div>`;
+}
+
+function renderFilters() {
+  const container = document.getElementById('filterTabs');
+  container.innerHTML = CATS.map(c =>
+    `<button class="filter-btn ${c===activeFilter?'active':''}" data-cat="${c}">${c}</button>`
+  ).join('');
+  container.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFilter = btn.dataset.cat;
+      renderFilters();
+      renderGallery();
+    });
+  });
+}
+
+function renderGallery() {
+  const gallery = document.getElementById('gallery');
+  const list = activeFilter === 'الكل' ? AP : AP.filter(a => a.cat === activeFilter);
+  gallery.innerHTML = '';
+  list.forEach((ap, i) => {
+    const el = document.createElement('div');
+    el.className = 'exhibit';
+    el.setAttribute('role','listitem');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('aria-label', ap.name);
+    const sevLabel = {critical:'حرج',high:'عالي',medium:'متوسط'}[ap.sev];
+    el.innerHTML = `
+      <span class="ex-emoji">${ap.emoji}</span>
+      <div class="ex-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="ex-name">${ap.name}</div>
+      <span class="sev-badge sev-${ap.sev}">${sevLabel}</span>
+      <div class="ex-meta">
+        <span class="ex-tag">⚡ ${ap.perf}</span>
+        <span class="ex-tag">🔧 ${ap.maint}</span>
+      </div>
+      <div class="ex-team">${ap.team}</div>`;
+    gallery.appendChild(el);
+    setTimeout(() => el.classList.add('visible'), 40 + i*45);
+    el.addEventListener('click', () => openModal(ap));
+    el.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){e.preventDefault();openModal(ap);} });
+  });
+}
+
+/* ═══════════════════════════════════
+   MODAL
+═══════════════════════════════════ */
+function openModal(ap) {
+  const sevLabel = {critical:'🔴 حرج',high:'🟡 عالي الخطورة',medium:'🔵 متوسط'}[ap.sev];
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-head">
+      <span class="modal-emoji">${ap.emoji}</span>
+      <div class="modal-head-info">
+        <div class="modal-name">${ap.name}</div>
+        <div class="modal-badges">
+          <span class="sev-badge sev-${ap.sev}">${sevLabel}</span>
+          <span class="sev-badge sev-medium" style="background:var(--bg-raised);color:var(--text-3);border-color:transparent;">أداء: ${ap.perf}</span>
+          <span class="sev-badge sev-medium" style="background:var(--bg-raised);color:var(--text-3);border-color:transparent;">صيانة: ${ap.maint}</span>
+        </div>
+      </div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">🔍 ما هو؟</div>
+      <div class="mbox">${ap.what}</div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">🤷 لماذا يحدث؟</div>
+      <div class="mbox">${ap.why}</div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">💀 لماذا يؤلم؟</div>
+      <div class="mbox">${ap.hurts}</div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">💻 الكود</div>
+      <div class="code-wrap"><div class="code-lbl lbl-bad">❌ المشكلة</div><pre class="code-pre">${esc(ap.bad)}</pre></div>
+      <div class="code-wrap"><div class="code-lbl lbl-good">✅ الحل الصحيح</div><pre class="code-pre">${esc(ap.good)}</pre></div>
+    </div>
+    <div class="msec">
+      <div class="msec-title">✅ متى يكون مقبولاً؟</div>
+      <div class="ok-block">${ap.ok}</div>
+    </div>
+    <button class="close-modal-btn" id="closeBtn">إغلاق</button>`;
+
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('closeBtn').addEventListener('click', closeModal);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* NAV */
+const menuBtn = document.getElementById('menuBtn');
+const drawer  = document.getElementById('seriesDrawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+    drawer.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded','false');
+  }
+});
+
+/* INIT */
+renderStats();
+renderFilters();
+renderGallery();
+</script>
+</body>
+</html>

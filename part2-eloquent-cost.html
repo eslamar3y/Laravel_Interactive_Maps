@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ملعب تكلفة Eloquent | الخرائط التفاعلية</title>
+<meta name="description" content="استكشف التكلفة الحقيقية لأنماط Eloquent الشائعة — عدد الاستعلامات والذاكرة والأداء، مع التوصيات العملية."/>
+<meta property="og:title" content="ملعب تكلفة Eloquent في Laravel"/>
+<meta property="og:type" content="website"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:          #06090f;
+  --bg-s:        #0c1220;
+  --bg-card:     #101b2e;
+  --bg-raised:   #162035;
+  --bg-hover:    #1c2a42;
+  --red:         #ff2d20;
+  --red-dim:     rgba(255,45,32,0.15);
+  --red-glow:    rgba(255,45,32,0.25);
+  --blue:        #38bdf8;
+  --blue-dim:    rgba(56,189,248,0.1);
+  --green:       #22c55e;
+  --green-dim:   rgba(34,197,94,0.12);
+  --amber:       #f59e0b;
+  --amber-dim:   rgba(245,158,11,0.12);
+  --danger:      #ef4444;
+  --danger-dim:  rgba(239,68,68,0.12);
+  --purple:      #a78bfa;
+  --text:        #e2e8f0;
+  --text-2:      #94a3b8;
+  --text-3:      #4b6380;
+  --border:      rgba(56,189,248,0.1);
+  --border-h:    rgba(56,189,248,0.28);
+  --radius:      12px;
+  --radius-sm:   8px;
+  --mono:        'IBM Plex Mono', monospace;
+  --arabic:      'Tajawal', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--arabic);
+  line-height: 1.7;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(rgba(56,189,248,0.045) 1px, transparent 1px);
+  background-size: 30px 30px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── NAV ── */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(6,9,15,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.nav-logo {
+  width: 28px; height: 28px; background: var(--red);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; color: #fff; flex-shrink: 0;
+}
+.nav-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.nav-title span { display: block; font-size: 10px; font-weight: 400; color: var(--text-2); }
+.nav-menu-btn { background: none; border: none; cursor: pointer; color: var(--text-2); padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.nav-menu-btn span { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 2px; }
+.series-drawer {
+  position: fixed; top: 56px; left: 0; right: 0;
+  background: var(--bg-s); border-bottom: 1px solid var(--border);
+  z-index: 99; transform: translateY(-110%); transition: transform 0.3s ease; padding: 16px;
+}
+.series-drawer.open { transform: translateY(0); }
+.series-label { font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.series-links { display: flex; flex-direction: column; gap: 6px; }
+.series-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); text-decoration: none; color: var(--text-2); font-size: 13px; transition: 0.2s; border: 1px solid transparent; }
+.series-link:hover { background: var(--bg-hover); color: var(--text); }
+.series-link.active { background: var(--red-dim); border-color: var(--red-glow); color: var(--red); }
+.series-link .part-num { font-family: var(--mono); font-size: 10px; background: var(--bg-raised); padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+
+/* ── HERO ── */
+.hero { position: relative; z-index: 1; padding: 36px 16px 24px; text-align: center; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);
+  color: var(--blue); font-size: 11px; font-weight: 600;
+  padding: 4px 12px; border-radius: 99px; margin-bottom: 14px;
+  font-family: var(--mono);
+}
+.hero h1 { font-size: clamp(20px, 6.5vw, 34px); font-weight: 800; line-height: 1.3; margin-bottom: 10px; }
+.hero h1 em { font-style: normal; background: linear-gradient(135deg, var(--blue), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero p { color: var(--text-2); font-size: 14px; max-width: 460px; margin: 0 auto; }
+
+/* ── CONTAINER ── */
+.container { position: relative; z-index: 1; padding: 20px 14px 80px; max-width: 700px; margin: 0 auto; }
+
+/* ── CATEGORY TABS ── */
+.cat-scroll { overflow-x: auto; margin-bottom: 20px; padding-bottom: 4px; scrollbar-width: none; }
+.cat-scroll::-webkit-scrollbar { display: none; }
+.cat-tabs { display: flex; gap: 6px; width: max-content; }
+.cat-btn {
+  padding: 8px 16px; border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--text-2);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  font-family: var(--arabic); transition: 0.2s; white-space: nowrap;
+}
+.cat-btn:hover { border-color: var(--border-h); color: var(--text); }
+.cat-btn.active { background: var(--blue); border-color: var(--blue); color: var(--bg); font-weight: 700; }
+
+/* ── SCENARIO GRID ── */
+.scenario-grid { display: flex; flex-direction: column; gap: 12px; }
+
+/* ── SCENARIO CARD ── */
+.scenario-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease, border-color 0.2s, box-shadow 0.2s;
+}
+.scenario-card.visible { opacity: 1; transform: translateY(0); }
+.scenario-card:hover { border-color: var(--border-h); }
+.scenario-card.active { border-color: rgba(56,189,248,0.35); box-shadow: 0 0 20px rgba(56,189,248,0.08); }
+
+.sc-header { display: flex; align-items: center; gap: 10px; padding: 13px 14px; }
+.sc-icon { font-size: 20px; flex-shrink: 0; }
+.sc-info { flex: 1; min-width: 0; }
+.sc-title { font-size: 13px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+.sc-sub { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+/* Cost meters in header */
+.sc-meters { display: flex; gap: 6px; flex-shrink: 0; }
+.meter-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--bg-raised); border-radius: 6px; padding: 4px 7px;
+  font-size: 8px; color: var(--text-3); text-align: center;
+}
+.meter-chip strong { font-size: 11px; font-family: var(--mono); font-weight: 700; }
+.cost-low    { color: var(--green) !important; }
+.cost-medium { color: var(--amber) !important; }
+.cost-high   { color: var(--danger) !important; }
+
+/* Detail body */
+.sc-body { display: none; border-top: 1px solid var(--border); }
+.scenario-card.active .sc-body { display: block; }
+
+.sc-inner { padding: 14px; }
+
+/* Code block */
+.code-compare {
+  display: grid; gap: 8px;
+  margin-bottom: 12px;
+}
+.code-block {
+  background: rgba(0,0,0,0.4);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.code-block-label {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 10px;
+  font-size: 10px; font-weight: 600;
+  font-family: var(--arabic);
+  letter-spacing: 0.3px;
+}
+.label-bad  { background: var(--danger-dim); color: var(--danger); }
+.label-good { background: var(--green-dim); color: var(--green); }
+.label-note { background: var(--amber-dim); color: var(--amber); }
+.code-text {
+  padding: 10px; font-family: var(--mono); font-size: 11px; color: #7dd3fc;
+  direction: ltr; text-align: left;
+  overflow-x: auto; white-space: pre; line-height: 1.6;
+}
+
+/* Cost bars */
+.cost-bars { margin-bottom: 12px; }
+.cost-bar-row { margin-bottom: 8px; }
+.cost-bar-label {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text-2); margin-bottom: 4px;
+}
+.cost-bar-label strong { color: var(--text); }
+.bar-track {
+  height: 6px; background: var(--bg-raised);
+  border-radius: 99px; overflow: hidden;
+}
+.bar-fill {
+  height: 100%; border-radius: 99px;
+  transition: width 0.7s ease;
+  width: 0%;
+}
+.bar-green  { background: linear-gradient(90deg, var(--green), #4ade80); }
+.bar-amber  { background: linear-gradient(90deg, var(--amber), #fcd34d); }
+.bar-red    { background: linear-gradient(90deg, var(--danger), #f87171); }
+
+/* When to use / avoid */
+.use-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.use-box {
+  background: var(--bg-raised);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-size: 12px;
+}
+.use-box h4 { font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+.use-box ul { padding-right: 14px; color: var(--text-2); }
+.use-box ul li { margin-bottom: 3px; }
+.use-good h4 { color: var(--green); }
+.use-bad  h4 { color: var(--danger); }
+
+.callout {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  margin-top: 8px; font-size: 12px;
+}
+.callout-warn  { background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.25); color: #fcd34d; }
+.callout-info  { background: var(--blue-dim); border: 1px solid rgba(56,189,248,0.2); color: var(--blue); }
+.callout-icon  { font-size: 14px; flex-shrink: 0; }
+
+/* ── FOOTER ── */
+.series-footer { position: relative; z-index: 1; background: var(--bg-s); border-top: 1px solid var(--border); padding: 28px 16px; text-align: center; }
+.footer-brand { font-size: 16px; font-weight: 800; color: var(--red); margin-bottom: 4px; }
+.footer-sub { font-size: 12px; color: var(--text-3); margin-bottom: 20px; }
+.footer-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 500px; margin: 0 auto 20px; }
+.footer-link { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); text-decoration: none; color: var(--text-2); font-size: 12px; transition: 0.2s; }
+.footer-link:hover { border-color: var(--border-h); color: var(--text); }
+.footer-link.active { border-color: rgba(56,189,248,0.35); color: var(--blue); }
+.footer-link .fn { font-family: var(--mono); font-size: 9px; color: var(--text-3); display: block; }
+.footer-credit { font-size: 11px; color: var(--text-3); }
+.page-nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+.page-nav-btn { display: flex; align-items: center; gap: 6px; padding: 9px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-2); font-size: 12px; text-decoration: none; transition: 0.2s; }
+.page-nav-btn:hover { border-color: var(--border-h); color: var(--text); }
+.page-counter { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+
+@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" role="navigation">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">LM</div>
+    <div class="nav-title">الخرائط التفاعلية <span>Laravel Interactive Maps</span></div>
+  </a>
+  <button class="nav-menu-btn" id="menuBtn" aria-label="فتح القائمة" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="series-drawer" id="seriesDrawer" role="menu">
+  <div class="series-label">السلسلة التعليمية</div>
+  <div class="series-links">
+    <a href="part1-request-lifecycle.html" class="series-link" role="menuitem"><span class="part-num">01</span> دورة حياة الطلب</a>
+    <a href="part2-eloquent-cost.html" class="series-link active" role="menuitem"><span class="part-num">02</span> ملعب تكلفة Eloquent</a>
+    <a href="part3-architecture-helper.html" class="series-link" role="menuitem"><span class="part-num">03</span> مساعد قرارات المعمارية</a>
+    <a href="part4-anti-patterns.html" class="series-link" role="menuitem"><span class="part-num">04</span> متحف الأخطاء المعمارية</a>
+    <a href="part5-performance-audit.html" class="series-link" role="menuitem"><span class="part-num">05</span> تدقيق الأداء</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero" role="banner">
+  <div class="hero-badge">
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="5"/></svg>
+    الجزء الثاني من ٥
+  </div>
+  <h1>ملعب تكلفة<br/><em>Eloquent</em></h1>
+  <p>استكشف التكلفة الحقيقية لكل نمط — عدد الاستعلامات، استهلاك الذاكرة، والسرعة النسبية.</p>
+</header>
+
+<main class="container" role="main">
+  <div class="cat-scroll">
+    <div class="cat-tabs" id="catTabs"></div>
+  </div>
+  <div class="scenario-grid" id="scenarioGrid" role="list"></div>
+
+  <nav class="page-nav" aria-label="التنقل بين الأجزاء">
+    <a href="part1-request-lifecycle.html" class="page-nav-btn">← السابق</a>
+    <span class="page-counter">٢ / ٥</span>
+    <a href="part3-architecture-helper.html" class="page-nav-btn">التالي →</a>
+  </nav>
+</main>
+
+<footer class="series-footer" role="contentinfo">
+  <div class="footer-brand">🗺️ الخرائط التفاعلية</div>
+  <p class="footer-sub">تجارب تعليمية تفاعلية لمطوري Laravel</p>
+  <nav class="footer-nav">
+    <a href="part1-request-lifecycle.html" class="footer-link"><span><span class="fn">01</span>دورة حياة الطلب</span></a>
+    <a href="part2-eloquent-cost.html" class="footer-link active"><span><span class="fn">02</span>ملعب Eloquent</span></a>
+    <a href="part3-architecture-helper.html" class="footer-link"><span><span class="fn">03</span>مساعد المعمارية</span></a>
+    <a href="part4-anti-patterns.html" class="footer-link"><span><span class="fn">04</span>متحف الأخطاء</span></a>
+    <a href="part5-performance-audit.html" class="footer-link"><span><span class="fn">05</span>تدقيق الأداء</span></a>
+  </nav>
+  <p class="footer-credit">صُنع لمطوري Laravel المهتمين بالمعمارية والأداء والكود النظيف.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════
+   DATA
+═══════════════════════════════════════ */
+const CATEGORIES = ['الكل', 'Lazy vs Eager', 'استرجاع البيانات', 'معالجة الكميات', 'الاستعلامات الذكية'];
+
+const SCENARIOS = [
+  {
+    id: 'n1',
+    cat: 'Lazy vs Eager',
+    icon: '💣',
+    title: 'Lazy Loading vs Eager Loading',
+    sub: 'مشكلة N+1 الكلاسيكية',
+    costs: { queries: 'N+1', memory: 'متوسط', speed: 'بطيء' },
+    costLevels: { queries: 'high', memory: 'medium', speed: 'high' },
+    bars: [
+      { label: 'عدد الاستعلامات', bad: 95, good: 10, badLabel: 'N+1 (101 query)', goodLabel: 'Eager (2 queries)' },
+      { label: 'استهلاك الذاكرة', bad: 45, good: 40, badLabel: 'متشابه', goodLabel: 'متشابه' },
+      { label: 'وقت التنفيذ', bad: 90, good: 15, badLabel: 'بطيء جداً', goodLabel: 'سريع' },
+    ],
+    bad: `// ❌ Lazy Loading — N+1 Problem
+$users = User::all(); // query 1
+
+foreach ($users as $user) {
+    // query لكل user = 100 query إضافية!
+    echo $user->posts->count();
+}
+// المجموع: 101 query`,
+    good: `// ✅ Eager Loading — مشكلة محلولة
+$users = User::with('posts')->get(); // 2 queries فقط
+
+foreach ($users as $user) {
+    // posts محملة مسبقاً، لا queries
+    echo $user->posts->count();
+}`,
+    whenGood: ['عند عرض collections مع relationships', 'صفحات listings والـ APIs', 'أي مكان تعرف فيه أنك ستحتاج الـ relationship'],
+    whenBad: ['حين relationship واحد فقط من الكل', 'حين لا تعرف مسبقاً ما تحتاج — استخدم strictMode للكشف'],
+    tip: 'فعّل <code>Model::preventLazyLoading()</code> في development للكشف عن كل lazy loading قبل production.'
+  },
+  {
+    id: 'load-vs-with',
+    cat: 'Lazy vs Eager',
+    icon: '⚖️',
+    title: 'with() vs load()',
+    sub: 'Eager Loading قبل أو بعد الاسترجاع',
+    costs: { queries: '2', memory: 'متشابه', speed: 'متشابه' },
+    costLevels: { queries: 'low', memory: 'low', speed: 'low' },
+    bars: [
+      { label: 'عدد الاستعلامات', bad: 20, good: 20, badLabel: 'نفس العدد', goodLabel: 'نفس العدد' },
+      { label: 'مرونة الاستخدام', bad: 40, good: 90, badLabel: 'ثابت', goodLabel: 'مرن جداً' },
+      { label: 'قابلية القراءة', bad: 70, good: 85, badLabel: 'جيد', goodLabel: 'ممتاز' },
+    ],
+    bad: `// with() — أفضل حين تعرف مسبقاً
+$users = User::with('posts', 'profile')->get();
+
+// مناسب لمعظم الحالات`,
+    good: `// load() — للـ conditional loading
+$user = User::find($id);
+
+// لاحقاً في الكود، حسب حاجة:
+if ($needsPosts) {
+    $user->load('posts');
+}
+if ($needsProfile) {
+    $user->load('profile');
+}`,
+    note: `// كلاهما يُنفّذ نفس عدد الاستعلامات
+// الفرق في توقيت التحميل فقط`,
+    whenGood: ['load() مفيد حين تحتاج relationships بشكل مشروط', 'حين الـ model موجود مسبقاً وتضيف relationships لاحقاً'],
+    whenBad: ['لا تستخدم load() داخل loop — هذا نفس مشكلة N+1'],
+    tip: 'استخدم <code>loadMissing()</code> لتجنب إعادة تحميل relationship محملة مسبقاً.'
+  },
+  {
+    id: 'get-first',
+    cat: 'استرجاع البيانات',
+    icon: '🎯',
+    title: 'get() vs first() vs exists() vs count()',
+    sub: 'اختر الأداة المناسبة لكل حالة',
+    costs: { queries: '1', memory: 'يتفاوت', speed: 'يتفاوت' },
+    costLevels: { queries: 'low', memory: 'medium', speed: 'medium' },
+    bars: [
+      { label: 'استهلاك الذاكرة (get كل الأعمدة)', bad: 90, good: 10, badLabel: 'ثقيل', goodLabel: 'exists: صفر تقريباً' },
+      { label: 'سرعة التحقق من الوجود', bad: 60, good: 95, badLabel: 'get()->isNotEmpty()', goodLabel: 'exists()' },
+      { label: 'دقة العملية', bad: 50, good: 90, badLabel: 'get() للعد', goodLabel: 'count()' },
+    ],
+    bad: `// ❌ استخدام get() لأغراض بسيطة
+// تحميل كل records للتحقق من الوجود فقط!
+if (User::where('email', $email)->get()->isNotEmpty()) { ... }
+
+// تحميل كل records للعد!
+$count = User::all()->count();
+
+// تحميل record كاملة لمجرد التحقق
+$user = User::find($id);
+if ($user) { ... }`,
+    good: `// ✅ الأداة الصحيحة لكل غرض
+
+// للتحقق من الوجود فقط:
+if (User::where('email', $email)->exists()) { ... }
+
+// للعد:
+$count = User::where('active', true)->count();
+
+// لأول نتيجة:
+$user = User::where('email', $email)->first();
+
+// بدون 404 exception:
+$user = User::find($id); // null إذا لم يوجد
+// مع 404:
+$user = User::findOrFail($id);`,
+    whenGood: ['exists() لأي تحقق من وجود record', 'count() لأي عد', 'first() لأول نتيجة', 'get() حين تحتاج المجموعة كاملة'],
+    whenBad: ['لا تستخدم get() ثم count() على الـ collection', 'لا تستخدم all() أبداً في production بدون limit'],
+    tip: 'كل دالة تُترجم لـ SQL مختلف — <code>EXISTS</code> أسرع من <code>COUNT</code> للتحقق من الوجود فقط.'
+  },
+  {
+    id: 'select',
+    cat: 'استرجاع البيانات',
+    icon: '🔍',
+    title: 'select() — تحديد الأعمدة',
+    sub: 'لا تجلب ما لا تحتاجه',
+    costs: { queries: '1', memory: 'يختلف', speed: 'أسرع' },
+    costLevels: { queries: 'low', memory: 'low', speed: 'low' },
+    bars: [
+      { label: 'استهلاك الذاكرة', bad: 85, good: 20, badLabel: 'كل الأعمدة', goodLabel: 'أعمدة محددة' },
+      { label: 'سرعة الاستعلام', bad: 50, good: 85, badLabel: 'جلب كل شيء', goodLabel: 'select محدد' },
+      { label: 'حجم الـ payload', bad: 90, good: 15, badLabel: 'API ثقيل', goodLabel: 'API خفيف' },
+    ],
+    bad: `// ❌ جلب كل الأعمدة
+// جدول users: id, name, email, password,
+// remember_token, email_verified_at,
+// avatar, bio, preferences (JSON), ...
+$users = User::all(); // كل 15 عمود!
+
+// في API: تكشف columns الـ DB وتهدر network`,
+    good: `// ✅ حدد ما تحتاج فقط
+$users = User::select('id', 'name', 'email')->get();
+
+// مع pluck لعمود واحد:
+$emails = User::pluck('email');
+
+// مع value لقيمة واحدة:
+$name = User::where('id', $id)->value('name');
+
+// في relationships:
+User::with('posts:id,user_id,title')->get();`,
+    whenGood: ['دائماً في الـ APIs', 'حين تعمل على large tables', 'حين تحتاج pluck أو value لقيمة بسيطة'],
+    whenBad: ['إذا كنت بحاجة لـ model events أو accessors تعتمد على أعمدة غير محددة'],
+    tip: 'في relationships، استخدم <code>posts:id,user_id,title</code> — يجب دائماً تضمين الـ foreign key.'
+  },
+  {
+    id: 'chunk-cursor',
+    cat: 'معالجة الكميات',
+    icon: '📦',
+    title: 'chunk() vs cursor() vs lazy()',
+    sub: 'معالجة آلاف السجلات بكفاءة',
+    costs: { queries: 'متعدد', memory: 'منخفض', speed: 'متوسط' },
+    costLevels: { queries: 'medium', memory: 'low', speed: 'medium' },
+    bars: [
+      { label: 'استهلاك الذاكرة', bad: 95, good: 8, badLabel: 'all() — كل شيء في RAM', goodLabel: 'cursor/lazy — record بـ record' },
+      { label: 'عدد الاستعلامات', bad: 5, good: 50, badLabel: 'chunk: أقل queries', goodLabel: 'cursor: query واحدة' },
+      { label: 'مرونة الاستخدام', bad: 40, good: 85, badLabel: 'cursor محدود', goodLabel: 'lazy() الأمثل' },
+    ],
+    bad: `// ❌ تحميل 100,000 record في الذاكرة
+$users = User::all(); // 💀 قد يتسبب في OOM
+
+foreach ($users as $user) {
+    sendEmail($user);
+}`,
+    good: `// ✅ chunk — معالجة على دفعات
+User::chunk(1000, function ($users) {
+    foreach ($users as $user) {
+        sendEmail($user);
+    }
+});
+
+// ✅ cursor — PHP Generator، query واحدة
+foreach (User::cursor() as $user) {
+    sendEmail($user);
+}
+
+// ✅ lazy — LazyCollection، الأفضل للـ pipeline
+User::lazy()->each(fn($u) => sendEmail($u));`,
+    note: `// lazy() = cursor() + LazyCollection API
+// يدعم: filter(), map(), take(), ...
+User::lazy()
+    ->filter(fn($u) => $u->is_active)
+    ->each(fn($u) => sendEmail($u));`,
+    whenGood: ['chunk(): حين تحتاج batches محددة أو write operations', 'cursor(): قراءة فقط، query واحدة', 'lazy(): قراءة فقط مع collection operations'],
+    whenBad: ['chunk() مع update داخل callback قد يخطئ الـ pagination — استخدم chunkById()'],
+    tip: 'استخدم <code>chunkById()</code> بدل <code>chunk()</code> إذا كنت تُعدّل records داخل الـ callback.'
+  },
+  {
+    id: 'withcount',
+    cat: 'الاستعلامات الذكية',
+    icon: '🔢',
+    title: 'withCount() vs تحميل Relationship',
+    sub: 'عد العناصر بدون تحميلها',
+    costs: { queries: '2', memory: 'منخفض', speed: 'سريع' },
+    costLevels: { queries: 'low', memory: 'low', speed: 'low' },
+    bars: [
+      { label: 'استهلاك الذاكرة', bad: 80, good: 10, badLabel: 'load all posts', goodLabel: 'withCount فقط' },
+      { label: 'سرعة الاستعلام', bad: 40, good: 85, badLabel: 'بطيء', goodLabel: 'سريع جداً' },
+      { label: 'بساطة الكود', bad: 50, good: 90, badLabel: 'معقد', goodLabel: 'نظيف' },
+    ],
+    bad: `// ❌ تحميل كل posts لمجرد العد
+$users = User::with('posts')->get();
+
+foreach ($users as $user) {
+    // تحميل collection كاملة للعد فقط!
+    echo $user->posts->count();
+}`,
+    good: `// ✅ withCount — COUNT(*) في نفس الـ query
+$users = User::withCount('posts')->get();
+
+foreach ($users as $user) {
+    echo $user->posts_count; // جاهز، لا memory
+}
+
+// مع conditions:
+User::withCount([
+    'posts as published_count' => function ($q) {
+        $q->where('status', 'published');
+    }
+])->get();`,
+    whenGood: ['عرض عدد التعليقات، الإعجابات، الطلبات في listing pages', 'أي مكان تحتاج count بدون الـ records نفسها'],
+    whenBad: ['إذا كنت ستستخدم الـ records نفسها أيضاً — استخدم with() + withCount() معاً'],
+    tip: 'يمكن دمج <code>with()</code> و<code>withCount()</code> في نفس الاستعلام دون تكلفة إضافية.'
+  },
+  {
+    id: 'scope',
+    cat: 'الاستعلامات الذكية',
+    icon: '🔭',
+    title: 'Query Scopes للكود النظيف',
+    sub: 'استعلامات قابلة لإعادة الاستخدام',
+    costs: { queries: '1', memory: 'نفسه', speed: 'نفسه' },
+    costLevels: { queries: 'low', memory: 'low', speed: 'low' },
+    bars: [
+      { label: 'قابلية القراءة', bad: 30, good: 95, badLabel: 'شروط مكررة في كل مكان', goodLabel: 'Scope واضح ومعبّر' },
+      { label: 'قابلية الصيانة', bad: 20, good: 90, badLabel: 'تغيير في كل مكان', goodLabel: 'تغيير في مكان واحد' },
+      { label: 'أداء الاستعلام', bad: 50, good: 50, badLabel: 'نفس الأداء', goodLabel: 'نفس الأداء' },
+    ],
+    bad: `// ❌ شروط مكررة في كل مكان
+// في الـ Controller:
+User::where('status', 'active')
+    ->where('email_verified_at', '!=', null)
+    ->where('banned', false)
+    ->get();
+
+// في مكان آخر... نفس الشروط تتكرر
+User::where('status', 'active')
+    ->where('email_verified_at', '!=', null)
+    ->where('banned', false)
+    ->where('role', 'admin')
+    ->get();`,
+    good: `// ✅ Local Scope في الـ Model
+class User extends Model {
+    public function scopeActive($query) {
+        return $query
+            ->where('status', 'active')
+            ->whereNotNull('email_verified_at')
+            ->where('banned', false);
+    }
+}
+
+// الاستخدام — واضح ونظيف:
+User::active()->get();
+User::active()->where('role', 'admin')->get();
+
+// Global Scope — يُطبَّق تلقائياً:
+// SoftDeletes هو Global Scope مدمج`,
+    whenGood: ['شروط تُستخدم في أكثر من مكان', 'تعريف الـ "default state" للـ model', 'إخفاء تعقيد الـ query خلف اسم معبّر'],
+    whenBad: ['Scopes بسيطة جداً (عمود واحد) قد لا تستحق الـ overhead المعرفي'],
+    tip: 'Global Scopes مثل <code>SoftDeletes</code> مدمجة في Laravel — يمكن إلغاؤها بـ <code>withTrashed()</code>.'
+  },
+  {
+    id: 'paginate',
+    cat: 'معالجة الكميات',
+    icon: '📄',
+    title: 'paginate() vs simplePaginate() vs cursorPaginate()',
+    sub: 'اختر نوع الـ pagination المناسب',
+    costs: { queries: '2', memory: 'منخفض', speed: 'يتفاوت' },
+    costLevels: { queries: 'low', memory: 'low', speed: 'medium' },
+    bars: [
+      { label: 'استعلامات إضافية', bad: 80, good: 10, badLabel: 'paginate: COUNT extra', goodLabel: 'simplePaginate: لا COUNT' },
+      { label: 'أداء على datasets ضخمة', bad: 30, good: 90, badLabel: 'paginate بطيء في صفحات متأخرة', goodLabel: 'cursorPaginate ثابت' },
+      { label: 'مرونة الـ UI', bad: 40, good: 95, badLabel: 'cursor: محدود', goodLabel: 'paginate: كامل' },
+    ],
+    bad: `// ⚠️ paginate() — استعلام COUNT إضافي
+// مناسب للـ admin panels والـ UI الكاملة
+$users = User::paginate(15);
+// ينفذ: SELECT * FROM users LIMIT 15
+//  +   : SELECT COUNT(*) FROM users`,
+    good: `// ✅ simplePaginate — لا COUNT، للـ infinite scroll
+$users = User::simplePaginate(15);
+// فقط: SELECT * FROM users LIMIT 16
+// يعرف هل فيه صفحة تالية أم لا
+
+// ✅ cursorPaginate — الأسرع للـ large datasets
+$users = User::orderBy('id')->cursorPaginate(15);
+// WHERE id > {last_cursor_id} LIMIT 15
+// أداء ثابت بغض النظر عن حجم البيانات`,
+    whenGood: ['paginate(): Admin panels مع أرقام صفحات', 'simplePaginate(): Infinite scroll أو next/prev فقط', 'cursorPaginate(): APIs وfeeds وبيانات ضخمة'],
+    whenBad: ['cursorPaginate() لا يدعم القفز لصفحة محددة', 'simplePaginate() لا يعطيك العدد الكلي'],
+    tip: 'في APIs، <code>cursorPaginate()</code> هو الاختيار الأمثل — لا overhead، أداء ثابت، ومناسب لـ infinite scroll.'
+  }
+];
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let activeCategory = 'الكل';
+let activeScenario = null;
+
+/* ═══════════════════════════════════════
+   RENDER CATEGORIES
+═══════════════════════════════════════ */
+function renderCategories() {
+  const container = document.getElementById('catTabs');
+  container.innerHTML = CATEGORIES.map(cat =>
+    `<button class="cat-btn ${cat === activeCategory ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
+  ).join('');
+
+  container.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.cat;
+      renderCategories();
+      renderScenarios();
+    });
+  });
+}
+
+/* ═══════════════════════════════════════
+   RENDER SCENARIOS
+═══════════════════════════════════════ */
+function renderScenarios() {
+  const grid = document.getElementById('scenarioGrid');
+  const filtered = activeCategory === 'الكل'
+    ? SCENARIOS
+    : SCENARIOS.filter(s => s.cat === activeCategory);
+
+  grid.innerHTML = '';
+
+  filtered.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = 'scenario-card';
+    card.setAttribute('role', 'listitem');
+    card.setAttribute('data-id', s.id);
+
+    const metersHTML = `
+      <div class="sc-meters">
+        <div class="meter-chip"><strong class="cost-${s.costLevels.queries}">${s.costs.queries}</strong>استعلام</div>
+        <div class="meter-chip"><strong class="cost-${s.costLevels.memory}">${s.costs.memory}</strong>ذاكرة</div>
+        <div class="meter-chip"><strong class="cost-${s.costLevels.speed}">${s.costs.speed}</strong>سرعة</div>
+      </div>`;
+
+    const barsHTML = s.bars.map(b => `
+      <div class="cost-bar-row">
+        <div class="cost-bar-label"><strong>${b.label}</strong><span>${b.goodLabel}</span></div>
+        <div class="bar-track"><div class="bar-fill bar-green" data-target="${b.good}" style="width:0%"></div></div>
+        <div class="cost-bar-label" style="margin-top:3px"><span style="color:var(--text-3)">مقارنة بـ</span><span style="color:var(--danger)">${b.badLabel}</span></div>
+      </div>`).join('');
+
+    const noteBlock = s.note ? `
+      <div class="code-block">
+        <div class="code-block-label label-note">💡 ملاحظة</div>
+        <pre class="code-text">${escapeHtml(s.note)}</pre>
+      </div>` : '';
+
+    card.innerHTML = `
+      <div class="sc-header" role="button" tabindex="0" aria-expanded="false">
+        <div class="sc-icon">${s.icon}</div>
+        <div class="sc-info">
+          <div class="sc-title">${s.title}</div>
+          <div class="sc-sub">${s.sub}</div>
+        </div>
+        ${metersHTML}
+      </div>
+      <div class="sc-body">
+        <div class="sc-inner">
+          <div class="cost-bars">${barsHTML}</div>
+          <div class="code-compare">
+            <div class="code-block">
+              <div class="code-block-label label-bad">❌ المشكلة</div>
+              <pre class="code-text">${escapeHtml(s.bad)}</pre>
+            </div>
+            <div class="code-block">
+              <div class="code-block-label label-good">✅ الحل الصحيح</div>
+              <pre class="code-text">${escapeHtml(s.good)}</pre>
+            </div>
+            ${noteBlock}
+          </div>
+          <div class="use-grid">
+            <div class="use-box use-good">
+              <h4>✅ استخدم حين</h4>
+              <ul>${s.whenGood.map(w => `<li>${w}</li>`).join('')}</ul>
+            </div>
+            <div class="use-box use-bad">
+              <h4>❌ تجنب حين</h4>
+              <ul>${s.whenBad.map(w => `<li>${w}</li>`).join('')}</ul>
+            </div>
+          </div>
+          <div class="callout callout-info" style="margin-top:10px">
+            <span class="callout-icon">💡</span>
+            <span>${s.tip}</span>
+          </div>
+        </div>
+      </div>`;
+
+    grid.appendChild(card);
+
+    // animate in
+    setTimeout(() => card.classList.add('visible'), 40 + i * 60);
+
+    // click handler
+    const header = card.querySelector('.sc-header');
+    header.addEventListener('click', () => toggleScenario(card, s.id));
+    header.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleScenario(card, s.id); }
+    });
+  });
+}
+
+function toggleScenario(card, id) {
+  const header = card.querySelector('.sc-header');
+  if (activeScenario === id) {
+    card.classList.remove('active');
+    header.setAttribute('aria-expanded', 'false');
+    activeScenario = null;
+  } else {
+    if (activeScenario) {
+      const prev = document.querySelector(`.scenario-card[data-id="${activeScenario}"]`);
+      if (prev) { prev.classList.remove('active'); prev.querySelector('.sc-header').setAttribute('aria-expanded', 'false'); }
+    }
+    card.classList.add('active');
+    header.setAttribute('aria-expanded', 'true');
+    activeScenario = id;
+    // animate bars
+    setTimeout(() => {
+      card.querySelectorAll('.bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.target + '%';
+      });
+    }, 80);
+    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+const menuBtn = document.getElementById('menuBtn');
+const drawer = document.getElementById('seriesDrawer');
+menuBtn.addEventListener('click', () => {
+  const open = drawer.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!drawer.contains(e.target) && !menuBtn.contains(e.target)) {
+    drawer.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+renderCategories();
+renderScenarios();
+</script>
+</body>
+</html>
