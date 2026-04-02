@@ -304,8 +304,12 @@ body::before {
   font-size: 13px; font-weight: 700;
   color: var(--text);
   font-family: var(--mono);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+   .step-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+   }
 .step-short { font-size: 11px; color: var(--text-2); margin-top: 1px; }
 .step-tags { display: flex; gap: 4px; margin-right: auto; flex-shrink: 0; }
 .tag {
